@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
-from pages import LoginPage, TodoPage
+from pages import LoginAction, LoginPage, TodoPage
 
 DEMO_APP_DIR = Path(__file__).resolve().parent.parent / "demo_app"
 
@@ -52,5 +52,4 @@ def login_page(page: Page) -> LoginPage:
 
 @pytest.fixture
 def todo_page(login_page: LoginPage) -> TodoPage:
-    login_page.login("demo", "password")
-    return TodoPage(login_page.page)
+    return LoginAction(login_page.page).execute()

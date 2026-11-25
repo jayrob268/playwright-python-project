@@ -1,25 +1,61 @@
-from playwright.sync_api import Locator, Page
+from __future__ import annotations
+
+from collections.abc import Mapping
+
+from playwright.sync_api import Locator, Page, expect
+
+from abstract import AbstractForm, AbstractInput, AbstractPage
+
+from .inputs import CheckboxInput, TextInput
 
 
-class TodoPage:
-    """Page object for the todo list screen."""
+class TodoForm(AbstractForm):
+    """The "new todo" form: a single ``text`` field, submitted with Enter."""
+
+    def __init__(self, root: Locator) -> None:
+        super().__init__(root)
+        self.text = TextInput(root.get_by_label("New todo"))
+
+    @property
+    def fields(self) -> Mapping[str, AbstractInput]:
+        return {"text": self.text}
+
+    def submit(self) -> None:
+        self.text.locator.press("Enter")
+
+
+class TodoPage(AbstractPage):
+    """Page object for the todo list screen.
+
+    The demo app shows this screen only after signing in, so reach it with
+    ``LoginAction`` rather than ``open()``.
+    """
+
+    path = "/"
 
     def __init__(self, page: Page) -> None:
-        self.page = page
+        super().__init__(page)
         self.heading: Locator = page.get_by_role("heading", name="Todos")
         self.user_name: Locator = page.locator("#user-name")
-        self.new_todo: Locator = page.get_by_label("New todo")
+        self.form = TodoForm(page.locator("#todo-form"))
+        self.new_todo: Locator = self.form.text.locator
         self.items: Locator = page.get_by_role("list", name="Todo list").get_by_role("listitem")
         self.count: Locator = page.get_by_test_id("todo-count")
         self.logout_button: Locator = page.get_by_role("button", name="Sign out")
 
+    def wait_until_loaded(self) -> None:
+        expect(self.heading).to_be_visible()
+
     def add(self, *texts: str) -> None:
         for text in texts:
-            self.new_todo.fill(text)
-            self.new_todo.press("Enter")
+            self.form.fill_and_submit({"text": text})
+
+    def checkbox(self, text: str) -> CheckboxInput:
+        return CheckboxInput(self.page.get_by_label(f"Toggle {text}"))
 
     def toggle(self, text: str) -> None:
-        self.page.get_by_label(f"Toggle {text}").click()
+        box = self.checkbox(text)
+        box.set_value(not box.get_value())
 
     def delete(self, text: str) -> None:
         self.page.get_by_role("button", name=f"Delete {text}").click()
