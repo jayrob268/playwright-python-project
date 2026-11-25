@@ -6,7 +6,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from abstract import AbstractForm, AbstractInput, AbstractPage
 
-from .inputs import TextInput
+from inputs import TextInput
 
 
 class LoginForm(AbstractForm):

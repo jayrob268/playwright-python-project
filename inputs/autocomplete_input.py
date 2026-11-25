@@ -1,0 +1,39 @@
+from __future__ import annotations
+
+import re
+from typing import List, Optional
+
+from playwright.sync_api import Locator
+
+from abstract import AbstractInput
+
+
+class AutocompleteInput(AbstractInput):
+    """A text box that shows a list of suggestions as you type.
+
+    ``locator`` is the text box. ``suggestions`` locates the suggestion items; by
+    default, any element with ``role="option"`` on the page.
+    """
+
+    def __init__(self, locator: Locator, suggestions: Optional[Locator] = None) -> None:
+        super().__init__(locator)
+        self.suggestions = suggestions if suggestions is not None else locator.page.get_by_role("option")
+
+    def type_query(self, query: str) -> None:
+        """Type ``query`` key by key, the way a user would, so suggestions update."""
+        self.locator.fill("")
+        self.locator.press_sequentially(query)
+
+    def suggestion_texts(self) -> List[str]:
+        return [text.strip() for text in self.suggestions.all_inner_texts()]
+
+    def set_value(self, value: str, query: Optional[str] = None) -> None:
+        """Type ``query`` (default: all of ``value``) and pick the suggestion matching ``value``."""
+        self.type_query(query if query is not None else value)
+        self.suggestions.filter(has_text=re.compile(rf"^\s*{re.escape(value)}\s*$")).first.click()
+
+    def get_value(self) -> str:
+        return self.locator.input_value()
+
+    def clear(self) -> None:
+        self.locator.clear()

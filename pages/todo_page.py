@@ -6,7 +6,7 @@ from playwright.sync_api import Locator, Page, expect
 
 from abstract import AbstractForm, AbstractInput, AbstractPage
 
-from .inputs import CheckboxInput, TextInput
+from inputs import CheckboxInput, TextInput
 
 
 class TodoForm(AbstractForm):

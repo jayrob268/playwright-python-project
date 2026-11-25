@@ -10,12 +10,15 @@ suite starts it on a local HTTP server automatically, so the tests need no exter
 
 ```
 demo_app/index.html     # app under test (static HTML + JS)
+demo_app/inputs.html    # playground page with one of each input type
 abstract/               # abstract base classes: AbstractPage, AbstractInput, AbstractForm, AbstractAction
+inputs/                 # AbstractInput subclasses: text, select, checkbox, radio, date, autocomplete
 pages/                  # concrete page objects, forms, inputs and actions built on abstract/
 tests/conftest.py       # fixtures: local server / base_url, page-object fixtures
 tests/test_login.py     # UI tests: login, invalid credentials, logout
 tests/test_todos.py     # UI tests: add, complete, delete todos
 tests/test_abstractions.py  # tests for the forms, inputs and actions
+tests/test_inputs.py    # tests for each input class
 tests/test_api.py       # API tests using Playwright's APIRequestContext
 .github/workflows/      # CI workflow that runs the suite on every push / PR
 ```
