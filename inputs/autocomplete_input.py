@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import List, Optional
 
-from playwright.sync_api import Locator
+from playwright.sync_api import Locator, expect
 
 from abstract import AbstractInput
 
@@ -29,11 +29,21 @@ class AutocompleteInput(AbstractInput):
 
     def set_value(self, value: str, query: Optional[str] = None) -> None:
         """Type ``query`` (default: all of ``value``) and pick the suggestion matching ``value``."""
+        self.fill(value, query)
+
+    def fill(self, value: str, query: Optional[str] = None) -> None:
+        """Type ``query`` (default: all of ``value``) and pick the suggestion matching ``value``."""
         self.type_query(query if query is not None else value)
         self.suggestions.filter(has_text=re.compile(rf"^\s*{re.escape(value)}\s*$")).first.click()
 
     def get_value(self) -> str:
         return self.locator.input_value()
+
+    def verify(self, expected: str) -> None:
+        expect(self.locator).to_have_value(expected)
+
+    def get_default_value(self) -> str:
+        return self.locator.evaluate("el => el.defaultValue")
 
     def clear(self) -> None:
         self.locator.clear()

@@ -16,38 +16,38 @@
 <body>
   <h1>Input Playground</h1>
   <form id="profile-form">
-    <label>Full name <input name="name"></label>
+    <label>Full name <input name="name" value="Guest"></label>
 
     <label>Country
       <select name="country">
         <option value="">Choose…</option>
         <option value="nz">New Zealand</option>
-        <option value="ca">Canada</option>
+        <option value="ca" selected>Canada</option>
         <option value="jp">Japan</option>
       </select>
     </label>
 
     <label>Languages
       <select name="languages" multiple>
-        <option value="py">Python</option>
+        <option value="py" selected>Python</option>
         <option value="js">JavaScript</option>
-        <option value="go">Go</option>
+        <option value="go" selected>Go</option>
       </select>
     </label>
 
     <fieldset id="plan">
       <legend>Plan</legend>
       <label><input type="radio" name="plan" value="free"> Free</label>
-      <label><input type="radio" name="plan" value="pro"> Pro</label>
+      <label><input type="radio" name="plan" value="pro" checked> Pro</label>
       <label><input type="radio" name="plan" value="team"> Team</label>
     </fieldset>
 
-    <label>Start date <input type="date" name="start"></label>
+    <label>Start date <input type="date" name="start" value="2026-01-01"></label>
 
-    <label><input type="checkbox" name="newsletter"> Subscribe to newsletter</label>
+    <label><input type="checkbox" name="newsletter" checked> Subscribe to newsletter</label>
 
     <div class="combo">
-      <label>City <input name="city" role="combobox" aria-controls="city-options" aria-autocomplete="list" autocomplete="off"></label>
+      <label>City <input name="city" role="combobox" aria-controls="city-options" aria-autocomplete="list" autocomplete="off" value="Auckland"></label>
       <ul id="city-options" role="listbox" aria-label="City suggestions"></ul>
     </div>
   </form>

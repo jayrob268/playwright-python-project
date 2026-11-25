@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from playwright.sync_api import expect
+
 from abstract import AbstractInput
 
 
@@ -9,8 +11,19 @@ class CheckboxInput(AbstractInput):
     def set_value(self, value: bool) -> None:
         self.locator.set_checked(value)
 
+    def fill(self, value: bool) -> None:
+        """Click the checkbox if it is not already in the wanted state."""
+        if self.get_value() != value:
+            self.locator.click()
+
     def get_value(self) -> bool:
         return self.locator.is_checked()
+
+    def verify(self, expected: bool) -> None:
+        expect(self.locator).to_be_checked(checked=expected)
+
+    def get_default_value(self) -> bool:
+        return self.locator.evaluate("el => el.defaultChecked")
 
     def clear(self) -> None:
         self.locator.uncheck()

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from playwright.sync_api import expect
+
 from abstract import AbstractInput
 
 
@@ -9,8 +11,19 @@ class TextInput(AbstractInput):
     def set_value(self, value: str) -> None:
         self.locator.fill(value)
 
+    def fill(self, value: str) -> None:
+        """Replace the text by typing it key by key."""
+        self.locator.clear()
+        self.locator.press_sequentially(value)
+
     def get_value(self) -> str:
         return self.locator.input_value()
+
+    def verify(self, expected: str) -> None:
+        expect(self.locator).to_have_value(expected)
+
+    def get_default_value(self) -> str:
+        return self.locator.evaluate("el => el.defaultValue")
 
     def clear(self) -> None:
         self.locator.clear()

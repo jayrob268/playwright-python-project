@@ -17,8 +17,31 @@ class AbstractInput(ABC):
         """Put a value into the control (type text, check a box, choose an option, ...)."""
 
     @abstractmethod
+    def fill(self, value: Any) -> None:
+        """Enter a value the way a user would (e.g. key by key for text).
+
+        Use this when the page reacts to individual user events; ``set_value`` may
+        take a faster shortcut.
+        """
+
+    @abstractmethod
     def get_value(self) -> Any:
         """Read the control's current value."""
+
+    @abstractmethod
+    def verify(self, expected: Any) -> None:
+        """Assert that the control currently holds ``expected``.
+
+        Retries until Playwright's expect timeout, then raises ``AssertionError``.
+        """
+
+    @abstractmethod
+    def get_default_value(self) -> Any:
+        """The value the control has when the page loads (its HTML default).
+
+        This does not change when the user edits the control, so it is what the
+        control returns to when its form is reset.
+        """
 
     @abstractmethod
     def clear(self) -> None:
