@@ -1,15 +1,18 @@
-"""Tests for the concrete input classes in ``inputs/``, run against demo_app/inputs.html.
+"""Step definitions for features/inputs.feature.
 
-Each control on that page has an HTML default, so ``get_default_value`` has
-something to report.
+Values in the feature file are text; ``to_value`` turns them into what each
+input class expects (see the feature file's description for the rules).
 """
 
 import json
 from datetime import date
+from typing import Any, Dict, List, Optional
 
 import pytest
 from playwright.sync_api import Page, expect
+from pytest_bdd import given, scenarios, then, when
 
+from abstract import AbstractInput
 from inputs import (
     AutocompleteInput,
     CheckboxInput,
@@ -18,258 +21,206 @@ from inputs import (
     SelectInput,
     TextInput,
 )
+from tests.support import capture, column, step_text
+
+scenarios("inputs.feature")
+
+NONE = "(none)"
+CHECKBOX_STATES = {"checked": True, "unchecked": False}
+
+
+# --- Fixtures and value conversion -------------------------------------------------
 
 
 @pytest.fixture
-def playground(page: Page) -> Page:
+def controls(page: Page) -> Dict[str, AbstractInput]:
+    """Every control on demo_app/inputs.html, by the name the feature file uses."""
+    return {
+        "Full name": TextInput(page.get_by_label("Full name")),
+        "Country": SelectInput(page.get_by_label("Country")),
+        "Languages": SelectInput(page.get_by_label("Languages")),
+        "Plan": RadioInput(page.locator("#plan")),
+        "Start date": DateInput(page.get_by_label("Start date")),
+        "Newsletter": CheckboxInput(page.get_by_label("Subscribe to newsletter")),
+        "City": AutocompleteInput(
+            page.get_by_role("combobox", name="City"),
+            suggestions=page.get_by_role("listbox", name="City suggestions").get_by_role("option"),
+        ),
+    }
+
+
+def to_value(control: AbstractInput, text: str) -> Any:
+    """Turn a value written in the feature file into what ``control`` uses."""
+    if isinstance(control, CheckboxInput):
+        return CHECKBOX_STATES[text]
+    if isinstance(control, SelectInput) and control.is_multiple():
+        return [] if text in ("", NONE) else [part.strip() for part in text.split(",")]
+    if isinstance(control, (SelectInput, RadioInput, DateInput)) and text == NONE:
+        return None
+    return text
+
+
+def comparable(value: Any) -> Any:
+    """Dates come back as ``date`` objects; compare them as ISO strings."""
+    return value.isoformat() if isinstance(value, date) else value
+
+
+def as_text(value: Any) -> Optional[str]:
+    return ", ".join(value) if isinstance(value, list) else value
+
+
+# --- Given -----------------------------------------------------------------------
+
+
+@given("I am on the inputs playground")
+def on_playground(page: Page) -> None:
     page.goto("/inputs.html")
-    return page
 
 
-@pytest.fixture
-def short_expect_timeout():
-    """Make failing ``verify`` calls give up quickly instead of after 5 seconds."""
-    expect.set_options(timeout=500)
-    yield
-    expect.set_options(timeout=5_000)
+@given("a page containing:")
+def page_containing(page: Page, docstring: str) -> None:
+    page.set_content(docstring)
 
 
-def output(page: Page) -> dict:
-    """Values the page itself reports, to confirm the page saw each change."""
-    return json.loads(page.get_by_test_id("output").inner_text())
-
-
-def keys_typed(page: Page, locator) -> None:
-    """Record the keys pressed in ``locator`` from now on, in ``window.__keys``."""
-    locator.evaluate(
+@given(step_text('I record the keys pressed in "{name:q}"'))
+def record_keys(controls, name: str) -> None:
+    controls[name].locator.evaluate(
         "el => { window.__keys = []; el.addEventListener('keydown', e => window.__keys.push(e.key)); }"
     )
 
 
-# --- TextInput -----------------------------------------------------------------
-
-
-def test_text_input(playground: Page) -> None:
-    name = TextInput(playground.get_by_label("Full name"))
-
-    assert name.get_default_value() == "Guest"
-    name.verify("Guest")
-
-    name.set_value("Ada Lovelace")
-    name.verify("Ada Lovelace")
-    assert name.get_value() == "Ada Lovelace"
-    assert output(playground)["name"] == "Ada Lovelace"
-    assert name.get_default_value() == "Guest"
-
-    name.clear()
-    name.verify("")
-
-
-def test_text_input_fill_types_each_key(playground: Page) -> None:
-    box = playground.get_by_label("Full name")
-    name = TextInput(box)
-    keys_typed(playground, box)
-
-    name.fill("Bob")
-
-    name.verify("Bob")
-    assert playground.evaluate("() => window.__keys")[-3:] == ["B", "o", "b"]
-
-
-def test_text_input_set_value_does_not_type(playground: Page) -> None:
-    box = playground.get_by_label("Full name")
-    keys_typed(playground, box)
-
-    TextInput(box).set_value("Bob")
-
-    assert playground.evaluate("() => window.__keys") == []
-
-
-def test_verify_raises_on_mismatch(playground: Page, short_expect_timeout) -> None:
-    with pytest.raises(AssertionError):
-        TextInput(playground.get_by_label("Full name")).verify("Someone else")
-
-
-# --- SelectInput -----------------------------------------------------------------
-
-
-def test_select_input_single(playground: Page) -> None:
-    country = SelectInput(playground.get_by_label("Country"))
-
-    assert country.options() == ["", "nz", "ca", "jp"]
-    assert country.get_default_value() == "ca"
-    country.verify("ca")
-
-    country.fill("nz")
-    country.verify("nz")
-    assert country.get_label() == "New Zealand"
-
-    country.select_by_label("Japan")
-    country.verify("jp")
-    assert output(playground)["country"] == "jp"
-    assert country.get_default_value() == "ca"
-
-    country.clear()
-    country.verify(None)
-    assert country.get_value() is None
-
-
-def test_select_input_multiple(playground: Page) -> None:
-    languages = SelectInput(playground.get_by_label("Languages"))
-
-    assert languages.is_multiple()
-    assert languages.get_default_value() == ["py", "go"]
-    languages.verify(["py", "go"])
-
-    languages.fill(["js"])
-    languages.verify(["js"])
-    assert languages.get_label() == ["JavaScript"]
-    assert output(playground)["languages"] == ["js"]
-
-    languages.clear()
-    languages.verify([])
-
-
-def test_select_default_is_first_option_when_none_marked(page: Page) -> None:
-    page.set_content("<select><option value='a'>A</option><option value='b'>B</option></select>")
-
-    assert SelectInput(page.locator("select")).get_default_value() == "a"
-
-
-# --- RadioInput -----------------------------------------------------------------
-
-
-def test_radio_input(playground: Page) -> None:
-    plan = RadioInput(playground.locator("#plan"))
-
-    assert plan.get_default_value() == "pro"
-    plan.verify("pro")
-
-    plan.fill("free")
-    plan.verify("free")
-
-    plan.select_by_label("Team")
-    plan.verify("team")
-    assert output(playground)["plan"] == "team"
-    assert plan.get_default_value() == "pro"
-
-    plan.clear()
-    plan.verify(None)
-    assert plan.get_value() is None
-    assert output(playground)["plan"] is None
-
-
-def test_radio_default_is_none_when_none_checked(page: Page) -> None:
-    page.set_content("<div id='g'><input type='radio' name='x' value='a'><input type='radio' name='x' value='b'></div>")
-
-    assert RadioInput(page.locator("#g")).get_default_value() is None
-
-
-# --- DateInput ------------------------------------------------------------------
-
-
-def test_date_input(playground: Page) -> None:
-    start = DateInput(playground.get_by_label("Start date"))
-
-    assert start.get_default_value() == date(2026, 1, 1)
-    start.verify(date(2026, 1, 1))
-
-    start.fill(date(2026, 12, 1))
-    start.verify("2026-12-01")
-    assert start.get_value() == date(2026, 12, 1)
-
-    start.set_value("2027-01-15")
-    start.verify(date(2027, 1, 15))
-    assert output(playground)["start"] == "2027-01-15"
-
-    start.clear()
-    start.verify(None)
-    assert start.get_value() is None
-    assert start.get_default_value() == date(2026, 1, 1)
-
-
-def test_date_input_rejects_bad_string(playground: Page) -> None:
-    with pytest.raises(ValueError):
-        DateInput(playground.get_by_label("Start date")).set_value("15/01/2027")
-
-
-# --- CheckboxInput --------------------------------------------------------------
-
-
-def test_checkbox_input(playground: Page) -> None:
-    newsletter = CheckboxInput(playground.get_by_label("Subscribe to newsletter"))
-
-    assert newsletter.get_default_value() is True
-    newsletter.verify(True)
-
-    newsletter.fill(False)
-    newsletter.verify(False)
-    assert output(playground)["newsletter"] is False
-
-    newsletter.fill(False)  # already unchecked: no click, stays unchecked
-    newsletter.verify(False)
-
-    newsletter.set_value(True)
-    newsletter.verify(True)
-
-    newsletter.clear()
-    newsletter.verify(False)
-    assert newsletter.get_default_value() is True
-
-
-# --- AutocompleteInput ----------------------------------------------------------
-
-
-def test_autocomplete_input(playground: Page) -> None:
-    city = AutocompleteInput(
-        playground.get_by_role("combobox", name="City"),
-        suggestions=playground.get_by_role("listbox", name="City suggestions").get_by_role("option"),
-    )
-
-    assert city.get_default_value() == "Auckland"
-    city.verify("Auckland")
-
-    city.type_query("to")
-    expect(city.suggestions).to_have_count(2)
-    assert city.suggestion_texts() == ["Toronto", "Tokyo"]
-
-    city.fill("Tokyo", query="to")
-    city.verify("Tokyo")
-    assert output(playground)["city"] == "Tokyo"
-    expect(city.suggestions).to_have_count(0)
-
-    city.set_value("Wellington")
-    city.verify("Wellington")
-    assert city.get_default_value() == "Auckland"
-
-    city.clear()
-    city.verify("")
-
-
-def test_autocomplete_uses_page_options_by_default(playground: Page) -> None:
-    city = AutocompleteInput(playground.get_by_role("combobox", name="City"))
-
-    city.fill("Austin", query="au")
-    city.verify("Austin")
-
-
-# --- Defaults survive a form reset -------------------------------------------------
-
-
-def test_form_reset_restores_every_default(playground: Page) -> None:
-    controls = [
-        TextInput(playground.get_by_label("Full name")),
-        SelectInput(playground.get_by_label("Country")),
-        SelectInput(playground.get_by_label("Languages")),
-        RadioInput(playground.locator("#plan")),
-        DateInput(playground.get_by_label("Start date")),
-        CheckboxInput(playground.get_by_label("Subscribe to newsletter")),
-        AutocompleteInput(playground.get_by_role("combobox", name="City")),
-    ]
-    for control in controls:
+@given("I have cleared every control")
+def clear_every_control(controls) -> None:
+    for control in controls.values():
         control.clear()
 
-    playground.locator("#profile-form").evaluate("form => form.reset()")
 
-    for control in controls:
+# --- When ------------------------------------------------------------------------
+
+
+@given(step_text('I have set "{name:q}" to "{value:q}"'))
+@when(step_text('I set "{name:q}" to "{value:q}"'))
+def set_value(controls, name: str, value: str) -> None:
+    control = controls[name]
+    control.set_value(to_value(control, value))
+
+
+@when(step_text('I fill "{name:q}" with "{value:q}"'))
+def fill(controls, name: str, value: str) -> None:
+    control = controls[name]
+    control.fill(to_value(control, value))
+
+
+@when(step_text('I clear "{name:q}"'))
+def clear(controls, name: str) -> None:
+    controls[name].clear()
+
+
+@when("I reset the form")
+def reset_form(page: Page) -> None:
+    page.locator("#profile-form").evaluate("form => form.reset()")
+
+
+@when(step_text('I choose "{label:q}" from "{name:q}" by label'))
+def choose_by_label(controls, label: str, name: str) -> None:
+    controls[name].select_by_label(label)
+
+
+@when(step_text('I try to set "{name:q}" to "{value:q}"'), target_fixture="error")
+def try_set_value(controls, name: str, value: str) -> Optional[Exception]:
+    control = controls[name]
+    return capture(control.set_value, to_value(control, value))
+
+
+@when(step_text('I verify that "{name:q}" holds "{value:q}"'), target_fixture="error")
+def try_verify(controls, name: str, value: str) -> Optional[Exception]:
+    control = controls[name]
+    return capture(control.verify, to_value(control, value))
+
+
+@when(step_text('I type "{query:q}" into "{name:q}"'))
+def type_query(controls, query: str, name: str) -> None:
+    controls[name].type_query(query)
+
+
+@when(step_text('I pick "{value:q}" from "{name:q}" after typing "{query:q}"'))
+def pick_suggestion(controls, value: str, name: str, query: str) -> None:
+    controls[name].fill(value, query=query)
+
+
+@when(step_text('I pick "{value:q}" from "{name:q}" after typing "{query:q}" using the default suggestions'))
+def pick_default_suggestion(controls, value: str, name: str, query: str) -> None:
+    AutocompleteInput(controls[name].locator).fill(value, query=query)
+
+
+# --- Then ------------------------------------------------------------------------
+
+
+@then(step_text('the "{name:q}" control should hold "{value:q}"'))
+def control_holds(controls, name: str, value: str) -> None:
+    control = controls[name]
+    expected = to_value(control, value)
+    control.verify(expected)
+    assert comparable(control.get_value()) == expected
+
+
+@then(step_text('the "{name:q}" default value should be "{value:q}"'))
+@then(step_text('the "{name:q}" default value should still be "{value:q}"'))
+def default_value(controls, name: str, value: str) -> None:
+    control = controls[name]
+    assert comparable(control.get_default_value()) == to_value(control, value)
+
+
+@then("every control should hold its default value")
+def every_control_at_default(controls) -> None:
+    for control in controls.values():
         control.verify(control.get_default_value())
+
+
+@then(step_text('the page should see "{field:q}" as {seen}'))
+def page_sees(page: Page, field: str, seen: str) -> None:
+    reported = json.loads(page.get_by_test_id("output").inner_text())
+    assert reported[field] == json.loads(seen)
+
+
+@then(step_text('the last keys pressed should be "{keys:q}"'))
+def last_keys(page: Page, keys: str) -> None:
+    expected: List[str] = [key.strip() for key in keys.split(",")]
+    assert page.evaluate("() => window.__keys")[-len(expected):] == expected
+
+
+@then("no keys should have been pressed")
+def no_keys(page: Page) -> None:
+    assert page.evaluate("() => window.__keys") == []
+
+
+@then(step_text('the "{name:q}" options should be:'))
+def options_are(controls, name: str, datatable) -> None:
+    assert controls[name].options() == column(datatable)
+
+
+@then(step_text('the "{name:q}" control should show the label "{label:q}"'))
+def shows_label(controls, name: str, label: str) -> None:
+    assert as_text(controls[name].get_label()) == label
+
+
+@then(step_text('the select "{selector:q}" should default to "{value:q}"'))
+def select_defaults_to(page: Page, selector: str, value: str) -> None:
+    assert SelectInput(page.locator(selector)).get_default_value() == value
+
+
+@then(step_text('the radio group "{selector:q}" should default to nothing'))
+def radio_defaults_to_nothing(page: Page, selector: str) -> None:
+    assert RadioInput(page.locator(selector)).get_default_value() is None
+
+
+@then(step_text('the "{name:q}" suggestions should be:'))
+def suggestions_are(controls, name: str, datatable) -> None:
+    city = controls[name]
+    expect(city.suggestions).to_have_count(len(datatable))
+    assert city.suggestion_texts() == column(datatable)
+
+
+@then(step_text('the "{name:q}" suggestions should be hidden'))
+def suggestions_hidden(controls, name: str) -> None:
+    expect(controls[name].suggestions).to_have_count(0)

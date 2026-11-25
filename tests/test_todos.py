@@ -1,39 +1,44 @@
+"""Step definitions for features/todos.feature."""
+
 from playwright.sync_api import expect
+from pytest_bdd import scenarios, then, when
 
 from pages import TodoPage
+from tests.support import column, step_text
+
+scenarios("todos.feature")
 
 
-def test_new_todo_input_is_focused(todo_page: TodoPage) -> None:
+@when(step_text('I complete "{text:q}"'))
+def complete(todo_page: TodoPage, text: str) -> None:
+    todo_page.toggle(text)
+
+
+@when(step_text('I delete "{text:q}"'))
+def delete(todo_page: TodoPage, text: str) -> None:
+    todo_page.delete(text)
+
+
+@then("the new todo box should have focus")
+def new_todo_focused(todo_page: TodoPage) -> None:
     expect(todo_page.new_todo).to_be_focused()
 
 
-def test_add_todos(todo_page: TodoPage) -> None:
-    todo_page.add("Buy milk", "Write tests")
-
-    expect(todo_page.items).to_have_count(2)
-    expect(todo_page.items).to_have_text(["Buy milk Delete", "Write tests Delete"])
-    expect(todo_page.count).to_have_text("2 items left")
+@then("the new todo box should be empty")
+def new_todo_empty(todo_page: TodoPage) -> None:
     expect(todo_page.new_todo).to_be_empty()
 
 
-def test_blank_todo_is_ignored(todo_page: TodoPage) -> None:
-    todo_page.add("   ")
+@then("the todo list should contain:")
+def list_contains(todo_page: TodoPage, datatable) -> None:
+    expect(todo_page.items.locator("span")).to_have_text(column(datatable))
 
+
+@then("the todo list should be empty")
+def list_empty(todo_page: TodoPage) -> None:
     expect(todo_page.items).to_have_count(0)
 
 
-def test_complete_todo(todo_page: TodoPage) -> None:
-    todo_page.add("Buy milk", "Write tests")
-    todo_page.toggle("Buy milk")
-
-    expect(todo_page.items.first).to_have_class("done")
-    expect(todo_page.count).to_have_text("1 item left")
-
-
-def test_delete_todo(todo_page: TodoPage) -> None:
-    todo_page.add("Buy milk", "Write tests")
-    todo_page.delete("Buy milk")
-
-    expect(todo_page.items).to_have_count(1)
-    expect(todo_page.items.first).to_contain_text("Write tests")
-    expect(todo_page.count).to_have_text("1 item left")
+@then(step_text('"{text:q}" should be marked as done'))
+def marked_done(todo_page: TodoPage, text: str) -> None:
+    expect(todo_page.items.filter(has_text=text)).to_have_class("done")

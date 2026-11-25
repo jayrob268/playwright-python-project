@@ -1,15 +1,25 @@
+"""Fixtures and the step definitions shared by several feature files."""
+
 import functools
 import os
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Optional
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
+from pytest_bdd import given, then, when
 
 from pages import LoginAction, LoginPage, TodoPage
+from tests.support import column, step_text
 
 DEMO_APP_DIR = Path(__file__).resolve().parent.parent / "demo_app"
+PASSWORDS = {"demo": "password"}
+DEFAULT_EXPECT_TIMEOUT_MS = 5_000
+
+
+# --- Fixtures -------------------------------------------------------------------
 
 
 class _QuietHandler(SimpleHTTPRequestHandler):
@@ -46,10 +56,71 @@ def browser_type_launch_args(browser_type_launch_args):
 
 
 @pytest.fixture
-def login_page(page: Page) -> LoginPage:
-    return LoginPage(page).open()
+def restore_expect_timeout():
+    """Put Playwright's expect timeout back after a scenario changes it."""
+    yield
+    expect.set_options(timeout=DEFAULT_EXPECT_TIMEOUT_MS)
 
 
 @pytest.fixture
-def todo_page(login_page: LoginPage) -> TodoPage:
-    return LoginAction(login_page.page).execute()
+def error() -> Optional[Exception]:
+    """The exception a "When I try ..." step caught. Steps replace this default."""
+    return None
+
+
+# --- Shared steps -----------------------------------------------------------------
+
+
+@given("I am on the sign-in page", target_fixture="login_page")
+def on_sign_in_page(page: Page) -> LoginPage:
+    return LoginPage(page).open()
+
+
+@given(step_text('I am signed in as "{username:q}"'), target_fixture="todo_page")
+def signed_in(page: Page, username: str) -> TodoPage:
+    LoginPage(page).open()
+    return LoginAction(page, username, PASSWORDS[username]).execute()
+
+
+@given(step_text("Playwright assertions time out after {ms:d} ms"))
+def short_expect_timeout(restore_expect_timeout, ms: int) -> None:
+    expect.set_options(timeout=ms)
+
+
+@given("I have added the todos:")
+@when("I add the todos:")
+def add_todos(todo_page: TodoPage, datatable) -> None:
+    todo_page.add(*column(datatable))
+
+
+@given(step_text('I have added the todo "{text:q}"'))
+@when(step_text('I add the todo "{text:q}"'))
+def add_todo(todo_page: TodoPage, text: str) -> None:
+    todo_page.add(text)
+
+
+@then(step_text('the page title should be "{title:q}"'))
+def page_title(page: Page, title: str) -> None:
+    expect(page).to_have_title(title)
+
+
+@then("I should see the todo list")
+def see_todo_list(page: Page) -> None:
+    expect(TodoPage(page).heading).to_be_visible()
+
+
+@then(step_text('the counter should read "{text:q}"'))
+def counter_reads(page: Page, text: str) -> None:
+    expect(TodoPage(page).count).to_have_text(text)
+
+
+@then(step_text("it should fail with {error_type:w}"))
+def failed_with(error: Optional[Exception], error_type: str) -> None:
+    assert error is not None, f"expected {error_type}, but nothing was raised"
+    assert type(error).__name__ == error_type, f"expected {error_type}, got {error!r}"
+
+
+@then(step_text('it should fail with {error_type:w} "{message:q}"'))
+def failed_with_message(error: Optional[Exception], error_type: str, message: str) -> None:
+    failed_with(error, error_type)
+    assert message in str(error), f"{message!r} not in {str(error)!r}"
