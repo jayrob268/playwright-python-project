@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Input Playground</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+    label, fieldset { display: block; margin-bottom: 12px; }
+    .combo { position: relative; }
+    [role=listbox] { list-style: none; margin: 0; padding: 0; border: 1px solid #ccc; position: absolute; background: #fff; width: 100%; }
+    [role=listbox]:empty { display: none; }
+    [role=option] { padding: 4px 8px; cursor: pointer; }
+    [role=option]:hover { background: #eef; }
+  </style>
+</head>
+<body>
+  <h1>Input Playground</h1>
+  <form id="profile-form">
+    <label>Full name <input name="name" value="Guest"></label>
+
+    <label>Country
+      <select name="country">
+        <option value="">Choose…</option>
+        <option value="nz">New Zealand</option>
+        <option value="ca" selected>Canada</option>
+        <option value="jp">Japan</option>
+      </select>
+    </label>
+
+    <label>Languages
+      <select name="languages" multiple>
+        <option value="py" selected>Python</option>
+        <option value="js">JavaScript</option>
+        <option value="go" selected>Go</option>
+      </select>
+    </label>
+
+    <fieldset id="plan">
+      <legend>Plan</legend>
+      <label><input type="radio" name="plan" value="free"> Free</label>
+      <label><input type="radio" name="plan" value="pro" checked> Pro</label>
+      <label><input type="radio" name="plan" value="team"> Team</label>
+    </fieldset>
+
+    <label>Start date <input type="date" name="start" value="2026-01-01"></label>
+
+    <label><input type="checkbox" name="newsletter" checked> Subscribe to newsletter</label>
+
+    <div class="combo">
+      <label>City <input name="city" role="combobox" aria-controls="city-options" aria-autocomplete="list" autocomplete="off" value="Auckland"></label>
+      <ul id="city-options" role="listbox" aria-label="City suggestions"></ul>
+    </div>
+  </form>
+
+  <h2>Current values</h2>
+  <pre id="output" data-testid="output"></pre>
+
+  <script>
+    const CITIES = ["Auckland", "Austin", "Amsterdam", "Toronto", "Tokyo", "Tbilisi", "Wellington"];
+    const form = document.getElementById("profile-form");
+    const city = form.elements.city;
+    const list = document.getElementById("city-options");
+
+    function render() {
+      const data = new FormData(form);
+      const out = {
+        name: data.get("name"),
+        country: data.get("country"),
+        languages: data.getAll("languages"),
+        plan: data.get("plan"),
+        start: data.get("start"),
+        newsletter: data.has("newsletter"),
+        city: data.get("city"),
+      };
+      document.getElementById("output").textContent = JSON.stringify(out);
+    }
+
+    city.addEventListener("input", () => {
+      const q = city.value.trim().toLowerCase();
+      list.replaceChildren(...(q ? CITIES.filter(c => c.toLowerCase().startsWith(q)) : []).map(c => {
+        const li = document.createElement("li");
+        li.setAttribute("role", "option");
+        li.textContent = c;
+        li.addEventListener("click", () => { city.value = c; list.replaceChildren(); render(); });
+        return li;
+      }));
+    });
+
+    form.addEventListener("input", render);
+    form.addEventListener("change", render);
+    form.addEventListener("submit", (e) => e.preventDefault());
+    render();
+  </script>
+</body>
+</html>

@@ -1,1 +1,107 @@
 # playwright-python-project
+
+End-to-end browser tests written with [Playwright for Python](https://playwright.dev/python/) and
+[pytest](https://docs.pytest.org/), using the Page Object Model. The tests are written in Cucumber's
+Gherkin syntax (`.feature` files) and run by [pytest-bdd](https://pytest-bdd.readthedocs.io/).
+
+The repo includes a small self-contained demo app (`demo_app/`, a login screen and a todo list). The test
+suite starts it on a local HTTP server automatically, so the tests need no external site.
+
+## Layout
+
+```
+demo_app/index.html          # app under test (static HTML + JS)
+demo_app/inputs.html         # playground page with one of each input type
+data.json                    # JSON test data that inputs can fill themselves from
+abstract/                    # abstract base classes: AbstractPage, AbstractInput, AbstractForm, AbstractAction
+inputs/                      # AbstractInput subclasses: text, select, checkbox, radio, date, autocomplete
+pages/                       # concrete page objects, forms and actions built on abstract/
+features/                    # Gherkin scenarios
+  login.feature              #   signing in and out
+  todos.feature              #   adding, completing and deleting todos
+  page_objects.feature       #   forms and actions built on the abstract classes
+  inputs.feature             #   every input class
+  api.feature                #   HTTP checks with Playwright's API client
+tests/                       # step definitions, one test_<name>.py per feature file
+  conftest.py                #   fixtures (local server / base_url) and steps shared by several features
+  support.py                 #   step-pattern and helper functions
+.github/workflows/           # CI workflow that runs the suite on every push / PR
+```
+
+## Writing scenarios
+
+Each `features/<name>.feature` file is loaded by `tests/test_<name>.py` with
+`scenarios("<name>.feature")`, and that module defines the steps only that feature uses.
+Steps used by more than one feature live in `tests/conftest.py`.
+
+```gherkin
+Scenario: Signing in with valid credentials
+  Given I am on the sign-in page
+  When I sign in as "demo" with password "password"
+  Then I should see the todo list
+```
+
+```python
+@when(step_text('I sign in as "{username:q}" with password "{password:q}"'))
+def sign_in(login_page: LoginPage, username: str, password: str) -> None:
+    login_page.login(username, password)
+```
+
+`step_text` is a `parsers.parse` pattern in which `{name:q}` matches the text between double quotes,
+including an empty string. A step whose name appears in no step module fails with `StepDefinitionNotFoundError`.
+
+## Test data from JSON
+
+Every input's `fill()` takes either a plain value or JSON test data. Give the input a `key`
+naming its entry in the data; dots reach into nested objects:
+
+```python
+country = SelectInput(page.get_by_label("Country"), key="profile.country")
+
+country.fill("jp")                      # a plain value
+country.fill("data.json")               # a path: a str ending in .json, or any os.PathLike
+country.fill(Path("data.json"))
+country.fill(json.load(open("data.json")))   # JSON that is already loaded
+```
+
+All three JSON forms fill in `data["profile"]["country"]` from `data.json`. JSON values map
+directly onto the inputs: `true`/`false` for checkboxes, a list for a multi-select, a
+`"YYYY-MM-DD"` string for dates.
+
+- An input without a `key` raises `ValueError` when given JSON data.
+- A missing key raises `KeyError`.
+- A missing file raises `FileNotFoundError`.
+- Text ending in `.json` is always treated as a file path, never typed as text.
+
+## Setup
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m playwright install chromium
+```
+
+## Running tests
+
+```bash
+pytest                              # headless Chromium (default from pyproject.toml)
+pytest --headed --slowmo 300        # watch the browser
+pytest --browser firefox            # another engine (run `playwright install firefox` first)
+pytest -k todo                      # filter by scenario name
+pytest --gherkin-terminal-reporter -v   # report results by feature and scenario
+pytest --base-url https://staging.example.com   # point at a deployed copy of the app
+```
+
+On a failure, traces and screenshots are saved to `test-results/`. Open a trace with:
+
+```bash
+playwright show-trace test-results/<test-name>/trace.zip
+```
+
+To use a Chromium that is already installed rather than one downloaded by Playwright, set
+`CHROMIUM_EXECUTABLE_PATH=/path/to/chrome`.
+
+## Demo credentials
+
+Username `demo`, password `password`.

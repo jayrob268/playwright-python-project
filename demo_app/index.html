@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Demo Todo App</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; }
+    .hidden { display: none; }
+    .error { color: #b00020; }
+    li.done span { text-decoration: line-through; color: #777; }
+  </style>
+</head>
+<body>
+  <section id="login">
+    <h1>Sign in</h1>
+    <form id="login-form">
+      <label>Username <input name="username" autocomplete="username"></label><br>
+      <label>Password <input name="password" type="password" autocomplete="current-password"></label><br>
+      <button type="submit">Sign in</button>
+    </form>
+    <p id="login-error" class="error" role="alert"></p>
+  </section>
+
+  <section id="app" class="hidden">
+    <h1>Todos</h1>
+    <p>Welcome, <strong id="user-name"></strong>! <button id="logout">Sign out</button></p>
+    <form id="todo-form">
+      <input id="new-todo" placeholder="What needs to be done?" aria-label="New todo">
+      <button type="submit">Add</button>
+    </form>
+    <ul id="todo-list" aria-label="Todo list"></ul>
+    <p id="todo-count" data-testid="todo-count">0 items left</p>
+  </section>
+
+  <script>
+    const USERS = { demo: "password" };
+    const $ = (s) => document.querySelector(s);
+
+    $("#login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const { username, password } = Object.fromEntries(new FormData(e.target));
+      if (USERS[username] && USERS[username] === password) {
+        $("#login-error").textContent = "";
+        $("#user-name").textContent = username;
+        $("#login").classList.add("hidden");
+        $("#app").classList.remove("hidden");
+        $("#new-todo").focus();
+      } else {
+        $("#login-error").textContent = "Invalid username or password";
+      }
+    });
+
+    $("#logout").addEventListener("click", () => {
+      $("#app").classList.add("hidden");
+      $("#login").classList.remove("hidden");
+      $("#login-form").reset();
+    });
+
+    function updateCount() {
+      const left = document.querySelectorAll("#todo-list li:not(.done)").length;
+      $("#todo-count").textContent = `${left} item${left === 1 ? "" : "s"} left`;
+    }
+
+    $("#todo-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = $("#new-todo").value.trim();
+      if (!text) return;
+      const li = document.createElement("li");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.setAttribute("aria-label", `Toggle ${text}`);
+      box.addEventListener("change", () => { li.classList.toggle("done", box.checked); updateCount(); });
+      const span = document.createElement("span");
+      span.textContent = text;
+      const del = document.createElement("button");
+      del.textContent = "Delete";
+      del.setAttribute("aria-label", `Delete ${text}`);
+      del.addEventListener("click", () => { li.remove(); updateCount(); });
+      li.append(box, " ", span, " ", del);
+      $("#todo-list").append(li);
+      $("#new-todo").value = "";
+      updateCount();
+    });
+  </script>
+</body>
+</html>
