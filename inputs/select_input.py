@@ -4,7 +4,7 @@ from typing import List, Optional, Union
 
 from playwright.sync_api import expect
 
-from abstract import AbstractInput
+from abstract import AbstractInput, JsonData
 
 SelectValue = Union[str, List[str]]
 
@@ -19,9 +19,12 @@ class SelectInput(AbstractInput):
     def set_value(self, value: SelectValue) -> None:
         self.locator.select_option(value=value)
 
-    def fill(self, value: SelectValue) -> None:
-        """Choose the option(s), as a user picking from the list would."""
-        self.set_value(value)
+    def fill(self, data: Union[SelectValue, JsonData]) -> None:
+        """Choose the option(s), as a user picking from the list would.
+
+        In JSON data, give a multi-select a list of values.
+        """
+        self.set_value(self.resolve(data))
 
     def select_by_label(self, label: SelectValue) -> None:
         self.locator.select_option(label=label)

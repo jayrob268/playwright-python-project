@@ -12,6 +12,7 @@ suite starts it on a local HTTP server automatically, so the tests need no exter
 ```
 demo_app/index.html          # app under test (static HTML + JS)
 demo_app/inputs.html         # playground page with one of each input type
+data.json                    # JSON test data that inputs can fill themselves from
 abstract/                    # abstract base classes: AbstractPage, AbstractInput, AbstractForm, AbstractAction
 inputs/                      # AbstractInput subclasses: text, select, checkbox, radio, date, autocomplete
 pages/                       # concrete page objects, forms and actions built on abstract/
@@ -48,6 +49,29 @@ def sign_in(login_page: LoginPage, username: str, password: str) -> None:
 
 `step_text` is a `parsers.parse` pattern in which `{name:q}` matches the text between double quotes,
 including an empty string. A step whose name appears in no step module fails with `StepDefinitionNotFoundError`.
+
+## Test data from JSON
+
+Every input's `fill()` takes either a plain value or JSON test data. Give the input a `key`
+naming its entry in the data; dots reach into nested objects:
+
+```python
+country = SelectInput(page.get_by_label("Country"), key="profile.country")
+
+country.fill("jp")                      # a plain value
+country.fill("data.json")               # a path: a str ending in .json, or any os.PathLike
+country.fill(Path("data.json"))
+country.fill(json.load(open("data.json")))   # JSON that is already loaded
+```
+
+All three JSON forms fill in `data["profile"]["country"]` from `data.json`. JSON values map
+directly onto the inputs: `true`/`false` for checkboxes, a list for a multi-select, a
+`"YYYY-MM-DD"` string for dates.
+
+- An input without a `key` raises `ValueError` when given JSON data.
+- A missing key raises `KeyError`.
+- A missing file raises `FileNotFoundError`.
+- Text ending in `.json` is always treated as a file path, never typed as text.
 
 ## Setup
 

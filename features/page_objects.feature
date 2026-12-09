@@ -19,6 +19,12 @@ Feature: Page objects, forms and actions
       | username |  |
       | password |  |
 
+  Scenario: Signing in with credentials from data.json
+    Given I am on the sign-in page
+    When I fill the sign-in inputs from "data.json"
+    And I submit the sign-in form
+    Then I should see the todo list
+
   Scenario: Filling a field the form does not have is an error
     Given I am on the sign-in page
     When I try to fill the sign-in form field "email" with "demo@example.com"

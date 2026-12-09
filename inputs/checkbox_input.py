@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from typing import Union
+
 from playwright.sync_api import expect
 
-from abstract import AbstractInput
+from abstract import AbstractInput, JsonData
 
 
 class CheckboxInput(AbstractInput):
@@ -11,8 +13,9 @@ class CheckboxInput(AbstractInput):
     def set_value(self, value: bool) -> None:
         self.locator.set_checked(value)
 
-    def fill(self, value: bool) -> None:
+    def fill(self, data: Union[bool, JsonData]) -> None:
         """Click the checkbox if it is not already in the wanted state."""
+        value = self.resolve(data)
         if self.get_value() != value:
             self.locator.click()
 

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import re
-from typing import List, Optional
+from typing import List, Optional, Union
 
 from playwright.sync_api import Locator, expect
 
-from abstract import AbstractInput
+from abstract import AbstractInput, JsonData
 
 
 class AutocompleteInput(AbstractInput):
@@ -15,8 +15,8 @@ class AutocompleteInput(AbstractInput):
     default, any element with ``role="option"`` on the page.
     """
 
-    def __init__(self, locator: Locator, suggestions: Optional[Locator] = None) -> None:
-        super().__init__(locator)
+    def __init__(self, locator: Locator, suggestions: Optional[Locator] = None, key: Optional[str] = None) -> None:
+        super().__init__(locator, key)
         self.suggestions = suggestions if suggestions is not None else locator.page.get_by_role("option")
 
     def type_query(self, query: str) -> None:
@@ -29,10 +29,11 @@ class AutocompleteInput(AbstractInput):
 
     def set_value(self, value: str, query: Optional[str] = None) -> None:
         """Type ``query`` (default: all of ``value``) and pick the suggestion matching ``value``."""
-        self.fill(value, query)
+        self.fill(value, query)  # a plain value: resolve() passes it through
 
-    def fill(self, value: str, query: Optional[str] = None) -> None:
-        """Type ``query`` (default: all of ``value``) and pick the suggestion matching ``value``."""
+    def fill(self, data: Union[str, JsonData], query: Optional[str] = None) -> None:
+        """Type ``query`` (default: all of the value) and pick the suggestion matching the value."""
+        value = self.resolve(data)
         self.type_query(query if query is not None else value)
         self.suggestions.filter(has_text=re.compile(rf"^\s*{re.escape(value)}\s*$")).first.click()
 

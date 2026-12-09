@@ -12,7 +12,7 @@ import pytest
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, scenarios, then, when
 
-from abstract import AbstractInput
+from abstract import AbstractInput, load_json
 from inputs import (
     AutocompleteInput,
     CheckboxInput,
@@ -21,7 +21,7 @@ from inputs import (
     SelectInput,
     TextInput,
 )
-from tests.support import capture, column, step_text
+from tests.support import PROJECT_ROOT, capture, column, step_text
 
 scenarios("inputs.feature")
 
@@ -36,15 +36,16 @@ CHECKBOX_STATES = {"checked": True, "unchecked": False}
 def controls(page: Page) -> Dict[str, AbstractInput]:
     """Every control on demo_app/inputs.html, by the name the feature file uses."""
     return {
-        "Full name": TextInput(page.get_by_label("Full name")),
-        "Country": SelectInput(page.get_by_label("Country")),
-        "Languages": SelectInput(page.get_by_label("Languages")),
-        "Plan": RadioInput(page.locator("#plan")),
-        "Start date": DateInput(page.get_by_label("Start date")),
-        "Newsletter": CheckboxInput(page.get_by_label("Subscribe to newsletter")),
+        "Full name": TextInput(page.get_by_label("Full name"), key="profile.name"),
+        "Country": SelectInput(page.get_by_label("Country"), key="profile.country"),
+        "Languages": SelectInput(page.get_by_label("Languages"), key="profile.languages"),
+        "Plan": RadioInput(page.locator("#plan"), key="profile.plan"),
+        "Start date": DateInput(page.get_by_label("Start date"), key="profile.start"),
+        "Newsletter": CheckboxInput(page.get_by_label("Subscribe to newsletter"), key="profile.newsletter"),
         "City": AutocompleteInput(
             page.get_by_role("combobox", name="City"),
             suggestions=page.get_by_role("listbox", name="City suggestions").get_by_role("option"),
+            key="profile.city",
         ),
     }
 
@@ -151,6 +152,48 @@ def pick_suggestion(controls, value: str, name: str, query: str) -> None:
 @when(step_text('I pick "{value:q}" from "{name:q}" after typing "{query:q}" using the default suggestions'))
 def pick_default_suggestion(controls, value: str, name: str, query: str) -> None:
     AutocompleteInput(controls[name].locator).fill(value, query=query)
+
+
+# --- Filling from JSON data -------------------------------------------------------
+
+
+def json_argument(how: str, filename: str) -> Any:
+    """What to pass to ``fill``: a loaded dict, a ``Path``, or the path as a string."""
+    path = PROJECT_ROOT / filename
+    return {"loaded": load_json(path), "Path": path, "str": str(path)}[how]
+
+
+@when(step_text('I fill "{name:q}" from "{filename:q}" given as a {how:w}'))
+def fill_from_json(controls, name: str, filename: str, how: str) -> None:
+    controls[name].fill(json_argument(how, filename))
+
+
+@when(step_text('I fill every control from "{filename:q}"'))
+def fill_every_control_from_json(controls, filename: str) -> None:
+    data = load_json(PROJECT_ROOT / filename)
+    for control in controls.values():
+        control.fill(data)
+
+
+@when(step_text('I try to fill "{name:q}" from "{filename:q}"'), target_fixture="error")
+def try_fill_from_file(controls, name: str, filename: str) -> Optional[Exception]:
+    return capture(controls[name].fill, PROJECT_ROOT / filename)
+
+
+@when(step_text('I try to fill "{name:q}" from the JSON:'), target_fixture="error")
+def try_fill_from_json_text(controls, name: str, docstring: str) -> Optional[Exception]:
+    return capture(controls[name].fill, json.loads(docstring))
+
+
+@when(step_text('I try to fill a text box without a key from "{filename:q}"'), target_fixture="error")
+def try_fill_without_key(page: Page, filename: str) -> Optional[Exception]:
+    return capture(TextInput(page.get_by_label("Full name")).fill, PROJECT_ROOT / filename)
+
+
+@then("the page should see:")
+def page_sees_all(page: Page, docstring: str) -> None:
+    reported = json.loads(page.get_by_test_id("output").inner_text())
+    assert reported == json.loads(docstring)
 
 
 # --- Then ------------------------------------------------------------------------

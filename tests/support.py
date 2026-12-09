@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Callable, Optional
 
 import parse
 from pytest_bdd import parsers
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+"""The repository root, where data.json lives."""
 
 
 @parse.with_pattern(r'[^"]*')

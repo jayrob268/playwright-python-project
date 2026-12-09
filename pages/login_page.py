@@ -14,8 +14,8 @@ class LoginForm(AbstractForm):
 
     def __init__(self, root: Locator) -> None:
         super().__init__(root)
-        self.username = TextInput(root.get_by_label("Username"))
-        self.password = TextInput(root.get_by_label("Password"))
+        self.username = TextInput(root.get_by_label("Username"), key="login.username")
+        self.password = TextInput(root.get_by_label("Password"), key="login.password")
         self.submit_button: Locator = root.get_by_role("button", name="Sign in")
 
     @property

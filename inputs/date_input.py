@@ -5,7 +5,7 @@ from typing import Optional, Union
 
 from playwright.sync_api import expect
 
-from abstract import AbstractInput
+from abstract import AbstractInput, JsonData
 
 DateValue = Union[date, str]
 
@@ -21,9 +21,12 @@ class DateInput(AbstractInput):
     def set_value(self, value: DateValue) -> None:
         self.locator.fill(_iso(value))
 
-    def fill(self, value: DateValue) -> None:
-        """Set the date. Browsers draw their own date pickers, so this sets the value directly."""
-        self.set_value(value)
+    def fill(self, data: Union[DateValue, JsonData]) -> None:
+        """Set the date. Browsers draw their own date pickers, so this sets the value directly.
+
+        In JSON data, write the date as a ``"YYYY-MM-DD"`` string.
+        """
+        self.set_value(self.resolve(data))
 
     def get_value(self) -> Optional[date]:
         return self._parse(self.locator.input_value())

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import json
-from typing import Optional
+from typing import Optional, Union
 
 from playwright.sync_api import Locator, expect
 
-from abstract import AbstractInput
+from abstract import AbstractInput, JsonData
 
 
 class RadioInput(AbstractInput):
@@ -26,9 +26,9 @@ class RadioInput(AbstractInput):
     def set_value(self, value: str) -> None:
         self.radio(value).check()
 
-    def fill(self, value: str) -> None:
+    def fill(self, data: Union[str, JsonData]) -> None:
         """Click the radio button with this value."""
-        self.radio(value).click()
+        self.radio(self.resolve(data)).click()
 
     def select_by_label(self, label: str) -> None:
         self.locator.get_by_role("radio", name=label, exact=True).check()

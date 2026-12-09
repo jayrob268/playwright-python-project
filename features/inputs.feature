@@ -156,3 +156,55 @@ Feature: Input classes
   Scenario: Suggestions default to every option on the page
     When I pick "Austin" from "City" after typing "au" using the default suggestions
     Then the "City" control should hold "Austin"
+
+  # --- Filling from JSON test data (data.json) ------------------------------------
+  # Each control has a key such as "profile.country", naming its value in data.json.
+
+  Scenario Outline: Filling a control from data.json
+    When I fill "<control>" from "data.json" given as a <how>
+    Then the "<control>" control should hold "<value>"
+    And the page should see "<field>" as <seen>
+
+    Examples:
+      | control    | how    | value        | field      | seen           |
+      | Full name  | loaded | Ada Lovelace | name       | "Ada Lovelace" |
+      | Country    | loaded | jp           | country    | "jp"           |
+      | Languages  | loaded | js, go       | languages  | ["js", "go"]   |
+      | Plan       | loaded | team         | plan       | "team"         |
+      | Start date | loaded | 2027-01-15   | start      | "2027-01-15"   |
+      | Newsletter | loaded | unchecked    | newsletter | false          |
+      | City       | loaded | Wellington   | city       | "Wellington"   |
+      | Full name  | Path   | Ada Lovelace | name       | "Ada Lovelace" |
+      | Languages  | Path   | js, go       | languages  | ["js", "go"]   |
+      | Country    | str    | jp           | country    | "jp"           |
+      | Newsletter | str    | unchecked    | newsletter | false          |
+
+  Scenario: Filling every control from the same JSON data
+    When I fill every control from "data.json"
+    Then the page should see:
+      """
+      {
+        "name": "Ada Lovelace",
+        "country": "jp",
+        "languages": ["js", "go"],
+        "plan": "team",
+        "start": "2027-01-15",
+        "newsletter": false,
+        "city": "Wellington"
+      }
+      """
+
+  Scenario: A control without a key cannot read JSON data
+    When I try to fill a text box without a key from "data.json"
+    Then it should fail with ValueError "TextInput has no key"
+
+  Scenario: A key missing from the JSON data is an error
+    When I try to fill "Country" from the JSON:
+      """
+      {"profile": {"name": "Ada Lovelace"}}
+      """
+    Then it should fail with KeyError "SelectInput found no value for 'profile.country'"
+
+  Scenario: A JSON file that does not exist is an error
+    When I try to fill "Full name" from "missing.json"
+    Then it should fail with FileNotFoundError

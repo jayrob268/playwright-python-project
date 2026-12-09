@@ -8,7 +8,7 @@ from pytest_bdd import scenarios, then, when
 
 from inputs import CheckboxInput
 from pages import AddTodosAction, LoginAction, LoginPage, TodoPage
-from tests.support import capture, column, step_text
+from tests.support import PROJECT_ROOT, capture, column, step_text
 
 scenarios("page_objects.feature")
 
@@ -29,6 +29,17 @@ def open_sign_in(page: Page) -> LoginPage:
 @when("I fill the sign-in form with:")
 def fill_sign_in_form(login_page: LoginPage, datatable) -> None:
     login_page.form.fill(dict(datatable))
+
+
+@when(step_text('I fill the sign-in inputs from "{filename:q}"'))
+def fill_sign_in_inputs_from_json(login_page: LoginPage, filename: str) -> None:
+    for control in login_page.form.fields.values():
+        control.fill(PROJECT_ROOT / filename)
+
+
+@when("I submit the sign-in form")
+def submit_sign_in_form(login_page: LoginPage) -> None:
+    login_page.form.submit()
 
 
 @when("I clear the sign-in form")

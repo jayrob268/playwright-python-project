@@ -1,0 +1,15 @@
+{
+  "login": {
+    "username": "demo",
+    "password": "password"
+  },
+  "profile": {
+    "name": "Ada Lovelace",
+    "country": "jp",
+    "languages": ["js", "go"],
+    "plan": "team",
+    "start": "2027-01-15",
+    "newsletter": false,
+    "city": "Wellington"
+  }
+}
