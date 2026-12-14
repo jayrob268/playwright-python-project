@@ -29,8 +29,12 @@ class _QuietHandler(SimpleHTTPRequestHandler):
 
 @pytest.fixture(scope="session")
 def base_url(request) -> str:
-    """Serve the demo app locally unless --base-url is given on the command line."""
-    configured = request.config.getoption("base_url", default=None)
+    """The app's URL; the demo app is served locally when none is configured.
+
+    Set it, highest priority first, with ``--base-url``, the ``PYTEST_BASE_URL``
+    environment variable, or ``base_url`` under ``[tool.pytest.ini_options]``.
+    """
+    configured = request.config.getoption("base_url", default=None) or request.config.getini("base_url")
     if configured:
         yield configured
         return

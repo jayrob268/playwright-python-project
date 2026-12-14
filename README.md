@@ -90,8 +90,25 @@ pytest --headed --slowmo 300        # watch the browser
 pytest --browser firefox            # another engine (run `playwright install firefox` first)
 pytest -k todo                      # filter by scenario name
 pytest --gherkin-terminal-reporter -v   # report results by feature and scenario
-pytest --base-url https://staging.example.com   # point at a deployed copy of the app
 ```
+
+### Base URL
+
+With no base URL set, the tests serve `demo_app/` on a local port. To test a deployed copy of the
+app instead, set one of these. Where more than one is set, the first in this list wins:
+
+```bash
+pytest --base-url https://staging.example.com           # 1. command line
+PYTEST_BASE_URL=https://staging.example.com pytest      # 2. environment variable
+```
+
+```toml
+# 3. pyproject.toml, for every run
+[tool.pytest.ini_options]
+base_url = "https://staging.example.com"
+```
+
+Page objects and the API client then use paths relative to it, e.g. `page.goto("/")`.
 
 On a failure, traces and screenshots are saved to `test-results/`. Open a trace with:
 
