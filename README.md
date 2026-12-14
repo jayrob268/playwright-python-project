@@ -4,8 +4,15 @@ End-to-end browser tests written with [Playwright for Python](https://playwright
 [pytest](https://docs.pytest.org/), using the Page Object Model. The tests are written in Cucumber's
 Gherkin syntax (`.feature` files) and run by [pytest-bdd](https://pytest-bdd.readthedocs.io/).
 
-The repo includes a small self-contained demo app (`demo_app/`, a login screen and a todo list). The test
-suite starts it on a local HTTP server automatically, so the tests need no external site.
+The tests cover two apps:
+
+- **Guidewire PolicyCenter** (`features/login.feature`, tagged `@policycenter`): runs against the environment
+  set as `base_url`, with the credentials under `"login"` in `data.json`. The repository holds dummy values
+  for both (`https://policycenter.example.com`, `your-username` / `your-password`). Put real ones in your local
+  copy and don't commit them.
+- **A bundled demo app** (`demo_app/`, a login screen, a todo list and an inputs playground; every other
+  feature, tagged `@demo`): the test run serves it on a local port and points those scenarios at it,
+  whatever `base_url` is set to.
 
 ## Layout
 
@@ -15,15 +22,19 @@ demo_app/inputs.html         # playground page with one of each input type
 data.json                    # JSON test data that inputs can fill themselves from
 abstract/                    # abstract base classes: AbstractPage, AbstractInput, AbstractForm, AbstractAction
 inputs/                      # AbstractInput subclasses: text, select, checkbox, radio, date, autocomplete
-pages/                       # concrete page objects, forms and actions built on abstract/
+pages/                       # page objects, forms and actions built on abstract/
+  login_page.py              #   PolicyCenter login (LoginPage, LoginForm)
+  demo_login_page.py         #   demo app sign-in (DemoLoginPage, DemoLoginForm)
+  actions.py                 #   LoginAction (PolicyCenter), DemoLoginAction, AddTodosAction
 features/                    # Gherkin scenarios
-  login.feature              #   signing in and out
+  login.feature              #   PolicyCenter login (@policycenter)
+  demo_login.feature         #   demo app: signing in and out
   todos.feature              #   adding, completing and deleting todos
   page_objects.feature       #   forms and actions built on the abstract classes
   inputs.feature             #   every input class
   api.feature                #   HTTP checks with Playwright's API client
 tests/                       # step definitions, one test_<name>.py per feature file
-  conftest.py                #   fixtures (local server / base_url) and steps shared by several features
+  conftest.py                #   fixtures (demo server, base_url) and steps shared by several features
   support.py                 #   step-pattern and helper functions
 .github/workflows/           # CI workflow that runs the suite on every push / PR
 ```
@@ -88,14 +99,17 @@ python -m playwright install chromium
 pytest                              # headless Chromium (default from pyproject.toml)
 pytest --headed --slowmo 300        # watch the browser
 pytest --browser firefox            # another engine (run `playwright install firefox` first)
+pytest -m policycenter              # only the PolicyCenter scenarios
+pytest -m demo                      # only the demo app scenarios (what CI runs)
 pytest -k todo                      # filter by scenario name
 pytest --gherkin-terminal-reporter -v   # report results by feature and scenario
 ```
 
 ### Base URL
 
-With no base URL set, the tests serve `demo_app/` on a local port. To test a deployed copy of the
-app instead, set one of these. Where more than one is set, the first in this list wins:
+`base_url` is the PolicyCenter environment the `@policycenter` scenarios run against. `pyproject.toml`
+sets a dummy one. Set your real environment with one of these. Where more than one is set, the first
+in this list wins:
 
 ```bash
 pytest --base-url https://staging.example.com           # 1. command line
@@ -108,7 +122,9 @@ PYTEST_BASE_URL=https://staging.example.com pytest      # 2. environment variabl
 base_url = "https://staging.example.com"
 ```
 
-Page objects and the API client then use paths relative to it, e.g. `page.goto("/")`.
+`@demo` scenarios ignore `base_url` and always use the local demo app.
+
+Page objects use paths relative to it: `LoginPage.path = "/PolicyCenter.do"` opens `<base_url>/PolicyCenter.do`.
 
 On a failure, traces and screenshots are saved to `test-results/`. Open a trace with:
 

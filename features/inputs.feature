@@ -1,3 +1,4 @@
+@demo
 Feature: Input classes
   Each input class in inputs/ reads, writes, verifies and resets its control.
   Runs against demo_app/inputs.html, where every control has an HTML default.

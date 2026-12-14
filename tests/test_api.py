@@ -10,8 +10,8 @@ scenarios("api.feature")
 
 
 @pytest.fixture
-def api(playwright: Playwright, base_url: str):
-    context: APIRequestContext = playwright.request.new_context(base_url=base_url)
+def api(playwright: Playwright, demo_url: str):
+    context: APIRequestContext = playwright.request.new_context(base_url=demo_url)
     yield context
     context.dispose()
 

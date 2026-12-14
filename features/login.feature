@@ -1,33 +1,19 @@
-Feature: Signing in and out
-  As a user of the todo app
-  I want to sign in and out
-  So that only I can manage my todos
+@policycenter
+Feature: Logging in to PolicyCenter
+  Runs against the PolicyCenter environment set as base_url in pyproject.toml,
+  with the credentials under "login" in data.json. Both are dummy values in the
+  repository: put real ones in your local copy and do not commit them.
 
   Background:
-    Given I am on the sign-in page
+    Given I am on the PolicyCenter login page
 
-  Scenario: The page has the app's title
-    Then the page title should be "Demo Todo App"
+  Scenario: The login page shows the login form
+    Then I should see the username and password boxes
 
-  Scenario: Signing in with valid credentials
-    When I sign in as "demo" with password "password"
-    Then I should see the todo list
-    And I should be greeted as "demo"
-    And the sign-in form should be hidden
+  Scenario: Logging in with valid credentials
+    When I log in with the credentials from "data.json"
+    Then I should be logged in to PolicyCenter
 
-  Scenario Outline: Signing in with invalid credentials
-    When I sign in as "<username>" with password "<password>"
-    Then I should see the error "Invalid username or password"
-    And I should still be on the sign-in page
-
-    Examples:
-      | username | password |
-      | demo     | wrong    |
-      | nobody   | password |
-      |          |          |
-
-  Scenario: Signing out
-    Given I am signed in as "demo"
-    When I sign out
-    Then I should be on the sign-in page
-    And the username field should be empty
+  Scenario: Logging in with wrong credentials
+    When I log in as "not-a-user" with password "wrong-password"
+    Then I should not be logged in to PolicyCenter

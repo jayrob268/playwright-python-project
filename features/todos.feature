@@ -1,3 +1,4 @@
+@demo
 Feature: Managing todos
   As a signed-in user
   I want to add, complete and delete todos

@@ -1,15 +1,36 @@
 from __future__ import annotations
 
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 from abstract import AbstractAction
 
+from .demo_login_page import DemoLoginPage
 from .login_page import LoginPage
 from .todo_page import TodoPage
 
 
+def account_tab(page: Page) -> Locator:
+    """PolicyCenter's Account tab, which only appears once you are logged in."""
+    return page.locator("#TabBar-AccountTab")
+
+
 class LoginAction(AbstractAction):
-    """Sign in from the login screen and check that the todo screen appears."""
+    """Log in to PolicyCenter and check that the Account tab appears."""
+
+    def __init__(self, page: Page, username: str, password: str) -> None:
+        super().__init__(page)
+        self.username = username
+        self.password = password
+
+    def perform(self) -> None:
+        LoginPage(self.page).login(self.username, self.password)
+
+    def verify(self) -> None:
+        expect(account_tab(self.page)).to_be_visible()
+
+
+class DemoLoginAction(AbstractAction):
+    """Sign in to the demo app and check that the todo screen appears."""
 
     def __init__(self, page: Page, username: str = "demo", password: str = "password") -> None:
         super().__init__(page)
@@ -17,7 +38,7 @@ class LoginAction(AbstractAction):
         self.password = password
 
     def perform(self) -> TodoPage:
-        LoginPage(self.page).login(self.username, self.password)
+        DemoLoginPage(self.page).login(self.username, self.password)
         return TodoPage(self.page)
 
     def verify(self) -> None:

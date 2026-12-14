@@ -11,11 +11,11 @@ import pytest
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, then, when
 
-from pages import LoginAction, LoginPage, TodoPage
+from pages import DemoLoginAction, DemoLoginPage, TodoPage
 from tests.support import column, step_text
 
 DEMO_APP_DIR = Path(__file__).resolve().parent.parent / "demo_app"
-PASSWORDS = {"demo": "password"}
+PASSWORDS = {"demo": "password"}  # the demo app's built-in account
 DEFAULT_EXPECT_TIMEOUT_MS = 5_000
 
 
@@ -27,27 +27,49 @@ class _QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+DEMO_URL_KEY = pytest.StashKey[str]()
+DEMO_SERVER_KEY = pytest.StashKey[ThreadingHTTPServer]()
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Serve demo_app/ on a local port for the whole run."""
+    handler = functools.partial(_QuietHandler, directory=str(DEMO_APP_DIR))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    config.stash[DEMO_SERVER_KEY] = server
+    config.stash[DEMO_URL_KEY] = f"http://127.0.0.1:{server.server_address[1]}"
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    server = config.stash.get(DEMO_SERVER_KEY, None)
+    if server is not None:
+        server.shutdown()
+        server.server_close()
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list) -> None:
+    """Point the browser of every @demo scenario at the local demo app, whatever base_url is."""
+    demo_url = config.stash[DEMO_URL_KEY]
+    for item in items:
+        if item.get_closest_marker("demo"):
+            item.add_marker(pytest.mark.browser_context_args(base_url=demo_url))
+
+
 @pytest.fixture(scope="session")
-def base_url(request) -> str:
-    """The app's URL; the demo app is served locally when none is configured.
+def demo_url(pytestconfig: pytest.Config) -> str:
+    """URL of the local demo app."""
+    return pytestconfig.stash[DEMO_URL_KEY]
+
+
+@pytest.fixture(scope="session")
+def base_url(request, demo_url: str) -> str:
+    """The URL of the app under test (PolicyCenter); the demo app when none is configured.
 
     Set it, highest priority first, with ``--base-url``, the ``PYTEST_BASE_URL``
     environment variable, or ``base_url`` under ``[tool.pytest.ini_options]``.
+    @demo scenarios always use the demo app, whatever this is set to.
     """
-    configured = request.config.getoption("base_url", default=None) or request.config.getini("base_url")
-    if configured:
-        yield configured
-        return
-
-    handler = functools.partial(_QuietHandler, directory=str(DEMO_APP_DIR))
-    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_address[1]}"
-    finally:
-        server.shutdown()
-        server.server_close()
+    return request.config.getoption("base_url", default=None) or request.config.getini("base_url") or demo_url
 
 
 @pytest.fixture(scope="session")
@@ -76,14 +98,14 @@ def error() -> Optional[Exception]:
 
 
 @given("I am on the sign-in page", target_fixture="login_page")
-def on_sign_in_page(page: Page) -> LoginPage:
-    return LoginPage(page).open()
+def on_sign_in_page(page: Page) -> DemoLoginPage:
+    return DemoLoginPage(page).open()
 
 
 @given(step_text('I am signed in as "{username:q}"'), target_fixture="todo_page")
 def signed_in(page: Page, username: str) -> TodoPage:
-    LoginPage(page).open()
-    return LoginAction(page, username, PASSWORDS[username]).execute()
+    DemoLoginPage(page).open()
+    return DemoLoginAction(page, username, PASSWORDS[username]).execute()
 
 
 @given(step_text("Playwright assertions time out after {ms:d} ms"))

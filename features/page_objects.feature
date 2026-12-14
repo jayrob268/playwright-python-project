@@ -1,3 +1,4 @@
+@demo
 Feature: Page objects, forms and actions
   The classes built on the abstract base classes drive the demo app correctly.
 
