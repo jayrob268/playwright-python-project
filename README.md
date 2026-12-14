@@ -6,10 +6,11 @@ Gherkin syntax (`.feature` files) and run by [pytest-bdd](https://pytest-bdd.rea
 
 The tests cover two apps:
 
-- **Guidewire PolicyCenter** (`features/login.feature`, tagged `@policycenter`): runs against the environment
-  set as `base_url`, with the credentials under `"login"` in `data.json`. The repository holds dummy values
-  for both (`https://policycenter.example.com`, `your-username` / `your-password`). Put real ones in your local
-  copy and don't commit them.
+- **Guidewire PolicyCenter** (`features/login.feature` and `features/new_account.feature`, tagged
+  `@policycenter`): runs against the environment set as `base_url`, with the credentials under `"login"` and
+  the new person's details under `"account"` in `data.json`. The repository holds dummy values for all of
+  these (`https://policycenter.example.com`, `your-username` / `your-password`, a made-up person). Put real ones
+  in your local copy and don't commit them.
 - **A bundled demo app** (`demo_app/`, a login screen, a todo list and an inputs playground; every other
   feature, tagged `@demo`): the test run serves it on a local port and points those scenarios at it,
   whatever `base_url` is set to.
@@ -24,10 +25,13 @@ abstract/                    # abstract base classes: AbstractPage, AbstractInpu
 inputs/                      # AbstractInput subclasses: text, select, checkbox, radio, date, autocomplete
 pages/                       # page objects, forms and actions built on abstract/
   login_page.py              #   PolicyCenter login (LoginPage, LoginForm)
+  new_account_page.py        #   PolicyCenter "Enter Account Information" (NewAccountPage, PersonAccountForm)
   demo_login_page.py         #   demo app sign-in (DemoLoginPage, DemoLoginForm)
-  actions.py                 #   LoginAction (PolicyCenter), DemoLoginAction, AddTodosAction
+  actions.py                 #   PolicyCenter: LoginAction, OpenNewAccountAction, CreatePersonAccountAction
+                             #   demo app: DemoLoginAction, AddTodosAction
 features/                    # Gherkin scenarios
   login.feature              #   PolicyCenter login (@policycenter)
+  new_account.feature        #   PolicyCenter: creating a person account (@policycenter)
   demo_login.feature         #   demo app: signing in and out
   todos.feature              #   adding, completing and deleting todos
   page_objects.feature       #   forms and actions built on the abstract classes

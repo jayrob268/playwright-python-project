@@ -3,7 +3,7 @@
 from playwright.sync_api import Page, expect
 from pytest_bdd import given, scenarios, then, when
 
-from pages import LoginAction, LoginPage, account_tab
+from pages import LoginAction, LoginPage, my_summary
 from abstract import load_json
 from tests.support import PROJECT_ROOT, step_text
 
@@ -34,10 +34,10 @@ def see_login_boxes(pc_login_page: LoginPage) -> None:
 
 @then("I should be logged in to PolicyCenter")
 def logged_in(page: Page) -> None:
-    expect(account_tab(page)).to_be_visible()
+    expect(my_summary(page)).to_be_visible()
 
 
 @then("I should not be logged in to PolicyCenter")
 def not_logged_in(pc_login_page: LoginPage) -> None:
     expect(pc_login_page.username).to_be_visible()
-    expect(account_tab(pc_login_page.page)).to_be_hidden()
+    expect(my_summary(pc_login_page.page)).to_be_hidden()
