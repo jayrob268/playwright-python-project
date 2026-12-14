@@ -17,7 +17,8 @@ jobs:
       - name: Install browsers
         run: python -m playwright install --with-deps chromium
       - name: Run tests
-        run: pytest
+        # CI has no PolicyCenter environment or credentials, so only the demo scenarios run.
+        run: pytest -m "not policycenter"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -1,45 +1,43 @@
-"""Step definitions for features/login.feature."""
+"""Step definitions for features/login.feature (PolicyCenter)."""
 
 from playwright.sync_api import Page, expect
-from pytest_bdd import scenarios, then, when
+from pytest_bdd import given, scenarios, then, when
 
-from pages import LoginPage, TodoPage
-from tests.support import step_text
+from pages import LoginAction, LoginPage, account_tab
+from abstract import load_json
+from tests.support import PROJECT_ROOT, step_text
 
 scenarios("login.feature")
 
 
-@when(step_text('I sign in as "{username:q}" with password "{password:q}"'))
-def sign_in(login_page: LoginPage, username: str, password: str) -> None:
-    login_page.login(username, password)
+@given("I am on the PolicyCenter login page", target_fixture="pc_login_page")
+def on_login_page(page: Page) -> LoginPage:
+    return LoginPage(page).open()
 
 
-@when("I sign out")
-def sign_out(todo_page: TodoPage) -> None:
-    todo_page.logout()
+@when(step_text('I log in with the credentials from "{filename:q}"'))
+def log_in_from_json(page: Page, filename: str) -> None:
+    credentials = load_json(PROJECT_ROOT / filename)["login"]
+    LoginAction(page, credentials["username"], credentials["password"]).execute()
 
 
-@then(step_text('I should be greeted as "{name:q}"'))
-def greeted_as(page: Page, name: str) -> None:
-    expect(TodoPage(page).user_name).to_have_text(name)
+@when(step_text('I log in as "{username:q}" with password "{password:q}"'))
+def log_in_as(pc_login_page: LoginPage, username: str, password: str) -> None:
+    pc_login_page.login(username, password)
 
 
-@then("the sign-in form should be hidden")
-def sign_in_hidden(page: Page) -> None:
-    expect(LoginPage(page).heading).to_be_hidden()
+@then("I should see the username and password boxes")
+def see_login_boxes(pc_login_page: LoginPage) -> None:
+    expect(pc_login_page.username).to_be_visible()
+    expect(pc_login_page.password).to_be_visible()
 
 
-@then(step_text('I should see the error "{message:q}"'))
-def see_error(page: Page, message: str) -> None:
-    expect(LoginPage(page).error).to_have_text(message)
+@then("I should be logged in to PolicyCenter")
+def logged_in(page: Page) -> None:
+    expect(account_tab(page)).to_be_visible()
 
 
-@then("I should be on the sign-in page")
-@then("I should still be on the sign-in page")
-def on_sign_in_page(page: Page) -> None:
-    expect(LoginPage(page).heading).to_be_visible()
-
-
-@then("the username field should be empty")
-def username_empty(page: Page) -> None:
-    expect(LoginPage(page).username).to_be_empty()
+@then("I should not be logged in to PolicyCenter")
+def not_logged_in(pc_login_page: LoginPage) -> None:
+    expect(pc_login_page.username).to_be_visible()
+    expect(account_tab(pc_login_page.page)).to_be_hidden()

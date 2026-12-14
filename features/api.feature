@@ -1,3 +1,4 @@
+@demo
 Feature: Serving the demo app over HTTP
   Checked with Playwright's API client, without a browser.
 

@@ -12,5 +12,11 @@ dependencies = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 bdd_features_base_dir = "features/"
+# The PolicyCenter environment under test. Dummy value: set your real one locally.
+base_url = "https://policycenter.example.com"
+markers = [
+    "demo: scenarios that run against the bundled demo app (always served locally)",
+    "policycenter: scenarios that need a real PolicyCenter environment and credentials",
+]
 pythonpath = ["."]
 addopts = "--browser chromium --tracing retain-on-failure --screenshot only-on-failure"
