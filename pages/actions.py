@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from playwright.sync_api import Locator, Page, expect
 
 from abstract import AbstractAction
 
 from .demo_login_page import DemoLoginPage
 from .login_page import LoginPage
+from .new_account_page import NewAccountPage
 from .todo_page import TodoPage
 
 
@@ -14,8 +18,13 @@ def account_tab(page: Page) -> Locator:
     return page.locator("#TabBar-AccountTab")
 
 
+def my_summary(page: Page) -> Locator:
+    """The "My Summary" heading PolicyCenter shows straight after logging in."""
+    return page.get_by_role("heading", name="My Summary")
+
+
 class LoginAction(AbstractAction):
-    """Log in to PolicyCenter and check that the Account tab appears."""
+    """Log in to PolicyCenter and check that the "My Summary" screen appears."""
 
     def __init__(self, page: Page, username: str, password: str) -> None:
         super().__init__(page)
@@ -26,7 +35,40 @@ class LoginAction(AbstractAction):
         LoginPage(self.page).login(self.username, self.password)
 
     def verify(self) -> None:
-        expect(account_tab(self.page)).to_be_visible()
+        expect(my_summary(self.page)).to_be_visible()
+
+
+class OpenNewAccountAction(AbstractAction):
+    """Open Account > New Account and check that "Enter Account Information" appears."""
+
+    def perform(self) -> NewAccountPage:
+        account_tab(self.page).locator(".gw-action--expand-button > .gw-icon").click()
+        self.page.get_by_role("menuitem", name="New Account").click()
+        return NewAccountPage(self.page)
+
+    def verify(self) -> None:
+        NewAccountPage(self.page).wait_until_loaded()
+
+
+class CreatePersonAccountAction(AbstractAction):
+    """From "Enter Account Information", create a person account and click Update.
+
+    ``details`` holds the person form's fields, e.g. the ``"account"`` section of
+    data.json. The check is that PolicyCenter leaves the "Enter Account
+    Information" screen, which it does not do while the form has errors.
+    """
+
+    def __init__(self, page: Page, details: Mapping[str, Any]) -> None:
+        super().__init__(page)
+        self.details = details
+
+    def perform(self) -> None:
+        form = NewAccountPage(self.page).start_person_account()
+        form.fill(self.details)
+        form.submit()
+
+    def verify(self) -> None:
+        expect(NewAccountPage(self.page).heading).to_be_hidden()
 
 
 class DemoLoginAction(AbstractAction):
