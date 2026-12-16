@@ -20,7 +20,7 @@ class TodoPage(AbstractPage):
         super().__init__(page)
         self.heading: Locator = page.get_by_role("heading", name="Todos")
         self.user_name: Locator = page.locator("#user-name")
-        self.form = TodoForm(page.locator("#todo-form"))
+        self.form = TodoForm(page.locator("#todo-form"), self.faker)
         self.new_todo: Locator = self.form.text.locator
         self.items: Locator = page.get_by_role("list", name="Todo list").get_by_role("listitem")
         self.count: Locator = page.get_by_test_id("todo-count")

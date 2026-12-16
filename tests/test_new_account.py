@@ -48,6 +48,24 @@ def create_person_account(page: Page, filename: str) -> None:
     CreatePersonAccountAction(page, details).execute()
 
 
+@when("I create a person account with generated details")
+def create_generated_person_account(page: Page) -> None:
+    CreatePersonAccountAction(page).execute()
+
+
+@when("I fill the person account form with its generated details")
+def fill_person_form_with_defaults(person_form: PersonAccountForm) -> None:
+    person_form.fill()
+
+
+@then("the person account form should hold its generated details")
+def person_form_holds_defaults(person_form: PersonAccountForm) -> None:
+    defaults = person_form.defaults()
+    assert set(defaults) == set(person_form.fields), "every field should have a generated default"
+    for name, value in defaults.items():
+        person_form.field(name).verify(value)
+
+
 @when("I fill the person account form with:")
 def fill_person_form(person_form: PersonAccountForm, datatable) -> None:
     person_form.fill(dict(datatable))

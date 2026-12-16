@@ -102,6 +102,29 @@ directly onto the inputs: `true`/`false` for checkboxes, a list for a multi-sele
 - A missing file raises `FileNotFoundError`.
 - Text ending in `.json` is always treated as a file path, never typed as text.
 
+## Generated test data (Faker)
+
+`AbstractPage.faker` is one [Faker](https://faker.readthedocs.io/) instance shared by every page object.
+Pages pass it to their forms, and the forms use it to give their inputs a `default`: the value `fill()`
+enters when it is given nothing.
+
+```python
+form = NewAccountPage(page).start_person_account()
+form.defaults()        # {'first_name': 'Gráinne', 'last_name': 'Whalen', 'email': 'grainne.whalen.9935@example.com', ...}
+form.fill()            # enters those made-up details
+form.fill(load_json("data.json")["account"])   # or your own data, as before
+
+CreatePersonAccountAction(page).execute()      # a whole account for a made-up person
+```
+
+- `PersonAccountForm` generates every field: name, a matching email at `example.com`, a date of birth
+  (age 18 to 80, dd/mm/yyyy), gender, an address and a home number. `TodoForm` generates the todo text.
+- The login forms have no defaults: credentials always come from your test data.
+- `FAKER_LOCALE` sets the locale (default `en_IE`). `FAKER_SEED` makes every run generate the same
+  values, which helps when re-running a failure: `FAKER_SEED=42 pytest -m policycenter`.
+- An input's `default` is not `get_default_value()`, which reads the value the page itself starts with.
+- `fill()` on an input with no value and no default raises `ValueError`.
+
 ## Setup
 
 ```bash

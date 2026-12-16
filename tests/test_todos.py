@@ -14,6 +14,17 @@ def type_new_todo(todo_page: TodoPage, text: str) -> None:
     todo_page.form.text.set_value(text)
 
 
+@when("I add a todo with generated text", target_fixture="generated_todo")
+def add_generated_todo(todo_page: TodoPage) -> str:
+    todo_page.form.fill_and_submit()
+    return todo_page.form.text.default
+
+
+@then("the todo list should contain the generated todo")
+def list_contains_generated(todo_page: TodoPage, generated_todo: str) -> None:
+    expect(todo_page.items.locator("span")).to_have_text([generated_todo])
+
+
 @when(step_text('I complete "{text:q}"'))
 def complete(todo_page: TodoPage, text: str) -> None:
     todo_page.toggle(text)

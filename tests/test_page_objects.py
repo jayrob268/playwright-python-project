@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import Page, expect
 from pytest_bdd import scenarios, then, when
 
+from abstract import AbstractPage
 from inputs import CheckboxInput
 from pages import AddTodosAction, DemoLoginAction, DemoLoginPage, TodoPage
 from tests.support import PROJECT_ROOT, capture, column, step_text
@@ -77,6 +78,13 @@ def set_checkbox(todo_page: TodoPage, text: str, state: str) -> None:
 @when(step_text('I clear the "{text:q}" checkbox'))
 def clear_checkbox(todo_page: TodoPage, text: str) -> None:
     todo_page.checkbox(text).clear()
+
+
+@then("the todo page and its form should share the page objects' Faker")
+def shared_faker(todo_page: TodoPage) -> None:
+    assert todo_page.faker is AbstractPage.faker
+    assert todo_page.form.faker is AbstractPage.faker
+    assert todo_page.form.text.default
 
 
 @then("the sign-in heading should be visible")

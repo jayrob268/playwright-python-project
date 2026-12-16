@@ -19,7 +19,7 @@ class SelectInput(AbstractInput):
     def set_value(self, value: SelectValue) -> None:
         self.locator.select_option(value=value)
 
-    def fill(self, data: Union[SelectValue, JsonData]) -> None:
+    def fill(self, data: Optional[Union[SelectValue, JsonData]] = None) -> None:
         """Choose the option(s), as a user picking from the list would.
 
         In JSON data, give a multi-select a list of values.

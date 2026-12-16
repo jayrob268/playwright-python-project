@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Union
+from typing import Optional, Union
 
 from playwright.sync_api import expect
 
@@ -13,7 +13,7 @@ class TextInput(AbstractInput):
     def set_value(self, value: str) -> None:
         self.locator.fill(value)
 
-    def fill(self, data: Union[str, JsonData]) -> None:
+    def fill(self, data: Optional[Union[str, JsonData]] = None) -> None:
         """Replace the text by typing it key by key."""
         value = self.resolve(data)
         self.locator.clear()

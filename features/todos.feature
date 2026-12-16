@@ -46,3 +46,7 @@ Feature: Managing todos
     And I click the "Add" button
     Then the todo list should contain:
       | Buy milk |
+
+  Scenario: Adding a todo with generated text
+    When I add a todo with generated text
+    Then the todo list should contain the generated todo

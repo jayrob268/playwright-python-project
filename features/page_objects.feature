@@ -57,3 +57,7 @@ Feature: Page objects, forms and actions
     Then the "Buy milk" checkbox should be checked
     When I clear the "Buy milk" checkbox
     Then the "Buy milk" checkbox should be unchecked
+
+  Scenario: Page objects share one Faker, which their forms use
+    Given I am signed in as "demo"
+    Then the todo page and its form should share the page objects' Faker

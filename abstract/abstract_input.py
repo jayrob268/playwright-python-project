@@ -4,7 +4,6 @@ import json
 import os
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
-from pathlib import Path
 from typing import Any, Optional, Union
 
 from playwright.sync_api import Locator
@@ -32,20 +31,30 @@ class AbstractInput(ABC):
     ``key`` names this control's entry in JSON test data, so ``fill`` can take the
     whole data set and pick out its own value. Use dots to reach into nested
     objects: ``"profile.country"`` reads ``data["profile"]["country"]``.
+
+    ``default`` is the value ``fill()`` enters when it is given none. Forms set it
+    with Faker. It is not the same as ``get_default_value()``, which reads the value
+    the page itself starts the control with.
     """
 
-    def __init__(self, locator: Locator, key: Optional[str] = None) -> None:
+    def __init__(self, locator: Locator, key: Optional[str] = None, default: Any = None) -> None:
         self.locator = locator
         self.key = key
+        self.default = default
 
-    def resolve(self, data: Any) -> Any:
+    def resolve(self, data: Any = None) -> Any:
         """Turn the argument given to ``fill`` into the value to enter.
 
+        - ``None`` (no value given) gives this input's ``default``
         - a ``Mapping`` (e.g. the result of ``json.load``) gives the value under ``key``
         - an ``os.PathLike``, or a ``str`` ending in ``.json``, is read as a JSON file
           and then looked up the same way
         - anything else is already the value and is returned unchanged
         """
+        if data is None:
+            if self.default is None:
+                raise ValueError(f"{type(self).__name__} was given no value and has no default")
+            return self.default
         if is_json_path(data):
             data = load_json(data)
         elif not isinstance(data, Mapping):
@@ -68,12 +77,13 @@ class AbstractInput(ABC):
         """Put a value into the control (type text, check a box, choose an option, ...)."""
 
     @abstractmethod
-    def fill(self, data: Any) -> None:
+    def fill(self, data: Any = None) -> None:
         """Enter a value the way a user would (e.g. key by key for text).
 
-        ``data`` is either the value itself or JSON test data (a dict, or the path of a
-        ``.json`` file) holding the value under this input's ``key``. Implementations
-        start with ``value = self.resolve(data)``.
+        ``data`` is the value itself, JSON test data (a dict, or the path of a
+        ``.json`` file) holding the value under this input's ``key``, or nothing, to
+        enter this input's ``default``. Implementations start with
+        ``value = self.resolve(data)``.
 
         Use this when the page reacts to individual user events; ``set_value`` may
         take a faster shortcut.

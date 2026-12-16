@@ -15,8 +15,14 @@ class AutocompleteInput(AbstractInput):
     default, any element with ``role="option"`` on the page.
     """
 
-    def __init__(self, locator: Locator, suggestions: Optional[Locator] = None, key: Optional[str] = None) -> None:
-        super().__init__(locator, key)
+    def __init__(
+        self,
+        locator: Locator,
+        suggestions: Optional[Locator] = None,
+        key: Optional[str] = None,
+        default: Optional[str] = None,
+    ) -> None:
+        super().__init__(locator, key, default)
         self.suggestions = suggestions if suggestions is not None else locator.page.get_by_role("option")
 
     def type_query(self, query: str) -> None:
@@ -31,7 +37,7 @@ class AutocompleteInput(AbstractInput):
         """Type ``query`` (default: all of ``value``) and pick the suggestion matching ``value``."""
         self.fill(value, query)  # a plain value: resolve() passes it through
 
-    def fill(self, data: Union[str, JsonData], query: Optional[str] = None) -> None:
+    def fill(self, data: Optional[Union[str, JsonData]] = None, query: Optional[str] = None) -> None:
         """Type ``query`` (default: all of the value) and pick the suggestion matching the value."""
         value = self.resolve(data)
         self.type_query(query if query is not None else value)

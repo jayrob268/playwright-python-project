@@ -13,7 +13,7 @@ class LoginPage(AbstractPage):
 
     def __init__(self, page: Page) -> None:
         super().__init__(page)
-        self.form = LoginForm(page.locator("body"))
+        self.form = LoginForm(page.locator("body"), self.faker)
         self.username: Locator = self.form.username.locator
         self.password: Locator = self.form.password.locator
         # Placeholder: record PolicyCenter's wrong-password message with codegen and use it here.

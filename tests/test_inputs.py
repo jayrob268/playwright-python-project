@@ -154,6 +154,25 @@ def pick_default_suggestion(controls, value: str, name: str, query: str) -> None
     AutocompleteInput(controls[name].locator).fill(value, query=query)
 
 
+# --- Default values ---------------------------------------------------------------
+
+
+@given(step_text('"{name:q}" has the default "{value:q}"'))
+def give_default(controls, name: str, value: str) -> None:
+    control = controls[name]
+    control.default = to_value(control, value)
+
+
+@when(step_text('I fill "{name:q}" without a value'))
+def fill_without_value(controls, name: str) -> None:
+    controls[name].fill()
+
+
+@when(step_text('I try to fill "{name:q}" without a value'), target_fixture="error")
+def try_fill_without_value(controls, name: str) -> Optional[Exception]:
+    return capture(controls[name].fill)
+
+
 # --- Filling from JSON data -------------------------------------------------------
 
 

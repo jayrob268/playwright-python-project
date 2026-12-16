@@ -26,7 +26,7 @@ class RadioInput(AbstractInput):
     def set_value(self, value: str) -> None:
         self.radio(value).check()
 
-    def fill(self, data: Union[str, JsonData]) -> None:
+    def fill(self, data: Optional[Union[str, JsonData]] = None) -> None:
         """Click the radio button with this value."""
         self.radio(self.resolve(data)).click()
 

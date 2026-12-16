@@ -7,6 +7,7 @@ dependencies = [
     "pytest>=8.0",
     "pytest-playwright>=0.5",
     "pytest-bdd>=8.0",
+    "Faker>=30.0",
 ]
 
 [tool.pytest.ini_options]

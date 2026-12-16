@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Optional
 
 from playwright.sync_api import Locator, Page, expect
 
 from abstract import AbstractAction
+from forms import PersonAccountForm
 
 from .demo_login_page import DemoLoginPage
 from .login_page import LoginPage
@@ -54,18 +55,21 @@ class CreatePersonAccountAction(AbstractAction):
     """From "Enter Account Information", create a person account and click Update.
 
     ``details`` holds the person form's fields, e.g. the ``"account"`` section of
-    data.json. The check is that PolicyCenter leaves the "Enter Account
-    Information" screen, which it does not do while the form has errors.
+    data.json. Leave it out to enter a made-up person from the form's Faker
+    defaults; ``self.form.defaults()`` then shows who was created. The check is
+    that PolicyCenter leaves the "Enter Account Information" screen, which it
+    does not do while the form has errors.
     """
 
-    def __init__(self, page: Page, details: Mapping[str, Any]) -> None:
+    def __init__(self, page: Page, details: Optional[Mapping[str, Any]] = None) -> None:
         super().__init__(page)
         self.details = details
+        self.form: Optional[PersonAccountForm] = None
 
     def perform(self) -> None:
-        form = NewAccountPage(self.page).start_person_account()
-        form.fill(self.details)
-        form.submit()
+        self.form = NewAccountPage(self.page).start_person_account()
+        self.form.fill(self.details)
+        self.form.submit()
 
     def verify(self) -> None:
         expect(NewAccountPage(self.page).heading).to_be_hidden()

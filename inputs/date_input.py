@@ -21,7 +21,7 @@ class DateInput(AbstractInput):
     def set_value(self, value: DateValue) -> None:
         self.locator.fill(_iso(value))
 
-    def fill(self, data: Union[DateValue, JsonData]) -> None:
+    def fill(self, data: Optional[Union[DateValue, JsonData]] = None) -> None:
         """Set the date. Browsers draw their own date pickers, so this sets the value directly.
 
         In JSON data, write the date as a ``"YYYY-MM-DD"`` string.

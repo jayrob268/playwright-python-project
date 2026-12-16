@@ -20,7 +20,7 @@ class NewAccountPage(AbstractPage):
         self.search_button: Locator = page.get_by_role("button", name="Search")
         self.create_new_account_button: Locator = page.get_by_role("button", name="Create New Account")
         self.person_option: Locator = page.get_by_role("menuitem", name="Person")
-        self.person_form = PersonAccountForm(page.locator("body"))
+        self.person_form = PersonAccountForm(page.locator("body"), self.faker)
 
     def wait_until_loaded(self) -> None:
         expect(self.heading).to_be_visible()

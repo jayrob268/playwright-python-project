@@ -209,3 +209,14 @@ Feature: Input classes
   Scenario: A JSON file that does not exist is an error
     When I try to fill "Full name" from "missing.json"
     Then it should fail with FileNotFoundError
+
+  # --- Default values ---------------------------------------------------------------
+
+  Scenario: Filling with no value enters the input's default
+    Given "Full name" has the default "Grace Hopper"
+    When I fill "Full name" without a value
+    Then the "Full name" control should hold "Grace Hopper"
+
+  Scenario: Filling with no value and no default is an error
+    When I try to fill "Full name" without a value
+    Then it should fail with ValueError "TextInput was given no value and has no default"

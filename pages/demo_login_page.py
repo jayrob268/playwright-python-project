@@ -14,7 +14,7 @@ class DemoLoginPage(AbstractPage):
     def __init__(self, page: Page) -> None:
         super().__init__(page)
         self.heading: Locator = page.get_by_role("heading", name="Sign in")
-        self.form = DemoLoginForm(page.locator("#login-form"))
+        self.form = DemoLoginForm(page.locator("#login-form"), self.faker)
         self.username: Locator = self.form.username.locator
         self.password: Locator = self.form.password.locator
         self.error: Locator = page.get_by_role("alert")

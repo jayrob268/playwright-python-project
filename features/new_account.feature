@@ -27,6 +27,17 @@ Feature: Creating a person account in PolicyCenter
     When I create a person account with the details from "data.json"
     Then the person account should be created
 
+  Scenario: Creating a person account with generated details
+    Given I have opened the New Account screen
+    When I create a person account with generated details
+    Then the person account should be created
+
+  Scenario: The person form fills in its generated details
+    Given I have opened the New Account screen
+    And I have started a new person account
+    When I fill the person account form with its generated details
+    Then the person account form should hold its generated details
+
   Scenario: The person form keeps the values entered
     Given I have opened the New Account screen
     And I have started a new person account
