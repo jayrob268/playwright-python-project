@@ -1,3 +1,5 @@
+from forms import DemoLoginForm, LoginForm, PersonAccountForm, TodoForm
+
 from .actions import (
     AddTodosAction,
     CreatePersonAccountAction,
@@ -7,10 +9,10 @@ from .actions import (
     account_tab,
     my_summary,
 )
-from .demo_login_page import DemoLoginForm, DemoLoginPage
-from .login_page import LoginForm, LoginPage
-from .new_account_page import NewAccountPage, PersonAccountForm
-from .todo_page import TodoForm, TodoPage
+from .demo_login_page import DemoLoginPage
+from .login_page import LoginPage
+from .new_account_page import NewAccountPage
+from .todo_page import TodoPage
 
 __all__ = [
     "AddTodosAction",

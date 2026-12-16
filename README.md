@@ -23,10 +23,15 @@ demo_app/inputs.html         # playground page with one of each input type
 data.json                    # JSON test data that inputs can fill themselves from
 abstract/                    # abstract base classes: AbstractPage, AbstractInput, AbstractForm, AbstractAction
 inputs/                      # AbstractInput subclasses: text, select, checkbox, radio, date, autocomplete
-pages/                       # page objects, forms and actions built on abstract/
-  login_page.py              #   PolicyCenter login (LoginPage, LoginForm)
-  new_account_page.py        #   PolicyCenter "Enter Account Information" (NewAccountPage, PersonAccountForm)
-  demo_login_page.py         #   demo app sign-in (DemoLoginPage, DemoLoginForm)
+forms/                       # AbstractForm subclasses, one per file
+  login_form.py              #   PolicyCenter login
+  person_account_form.py     #   PolicyCenter new person account
+  demo_login_form.py         #   demo app sign-in
+  todo_form.py               #   demo app new todo
+pages/                       # page objects and actions built on abstract/, using forms/ and inputs/
+  login_page.py              #   PolicyCenter login (LoginPage)
+  new_account_page.py        #   PolicyCenter "Enter Account Information" (NewAccountPage)
+  demo_login_page.py         #   demo app sign-in (DemoLoginPage)
   actions.py                 #   PolicyCenter: LoginAction, OpenNewAccountAction, CreatePersonAccountAction
                              #   demo app: DemoLoginAction, AddTodosAction
 features/                    # Gherkin scenarios
