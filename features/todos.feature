@@ -40,3 +40,9 @@ Feature: Managing todos
     Then the todo list should contain:
       | Write tests |
     And the counter should read "1 item left"
+
+  Scenario: Adding a todo with the Add button
+    When I type "Buy milk" into the new todo box
+    And I click the "Add" button
+    Then the todo list should contain:
+      | Buy milk |

@@ -12,7 +12,7 @@ from playwright.sync_api import Page, expect
 from pytest_bdd import given, then, when
 
 from pages import DemoLoginAction, DemoLoginPage, TodoPage
-from tests.support import column, step_text
+from tests.support import capture, column, step_text
 
 DEMO_APP_DIR = Path(__file__).resolve().parent.parent / "demo_app"
 PASSWORDS = {"demo": "password"}  # the demo app's built-in account
@@ -123,6 +123,29 @@ def add_todos(todo_page: TodoPage, datatable) -> None:
 @when(step_text('I add the todo "{text:q}"'))
 def add_todo(todo_page: TodoPage, text: str) -> None:
     todo_page.add(text)
+
+
+def click_button(page: Page, label: str) -> None:
+    """Click the button whose accessible name is exactly ``label``.
+
+    Waits until the button is there and enabled first (PolicyCenter enables some
+    buttons only after an earlier step), and fails with a clear message if it
+    never is.
+    """
+    button = page.get_by_role("button", name=label, exact=True)
+    expect(button).to_be_enabled()
+    button.click()
+
+
+@given(step_text('I have clicked the "{label:q}" button'))
+@when(step_text('I click the "{label:q}" button'))
+def click_button_step(page: Page, label: str) -> None:
+    click_button(page, label)
+
+
+@when(step_text('I try to click the "{label:q}" button'), target_fixture="error")
+def try_click_button(page: Page, label: str) -> Optional[Exception]:
+    return capture(click_button, page, label)
 
 
 @then(step_text('the page title should be "{title:q}"'))

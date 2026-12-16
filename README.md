@@ -67,6 +67,15 @@ def sign_in(login_page: LoginPage, username: str, password: str) -> None:
     login_page.login(username, password)
 ```
 
+Any feature can click a button by its label with the shared step
+`When I click the "<label>" button` (or `Given I have clicked the "<label>" button`). It matches the
+button's accessible name exactly, waits until the button is there and enabled, then clicks it:
+
+```gherkin
+When I click the "Search" button
+And I click the "Create New Account" button
+```
+
 `step_text` is a `parsers.parse` pattern in which `{name:q}` matches the text between double quotes,
 including an empty string. A step whose name appears in no step module fails with `StepDefinitionNotFoundError`.
 

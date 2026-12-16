@@ -32,3 +32,13 @@ Feature: Signing in to the demo app
     When I sign out
     Then I should be on the sign-in page
     And the username field should be empty
+
+  Scenario: Signing out by clicking the button by its label
+    Given I am signed in as "demo"
+    When I click the "Sign out" button
+    Then I should be on the sign-in page
+
+  Scenario: Clicking a button that is not on the page fails
+    Given Playwright assertions time out after 1000 ms
+    When I try to click the "Delete account" button
+    Then it should fail with AssertionError

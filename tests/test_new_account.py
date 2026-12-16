@@ -36,6 +36,12 @@ def start_person_account(new_account_page: NewAccountPage) -> PersonAccountForm:
     return new_account_page.start_person_account()
 
 
+@when(step_text('I choose "{label:q}" from the menu'), target_fixture="person_form")
+def choose_menu_item(page: Page, label: str) -> PersonAccountForm:
+    page.get_by_role("menuitem", name=label, exact=True).click()
+    return NewAccountPage(page).person_form
+
+
 @when(step_text('I create a person account with the details from "{filename:q}"'))
 def create_person_account(page: Page, filename: str) -> None:
     details = load_json(PROJECT_ROOT / filename)["account"]

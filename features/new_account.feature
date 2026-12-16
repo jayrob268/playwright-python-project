@@ -15,6 +15,13 @@ Feature: Creating a person account in PolicyCenter
     When I start a new person account
     Then I should see the person account form
 
+  Scenario: Navigating to the person form by clicking buttons
+    Given I have opened the New Account screen
+    When I click the "Search" button
+    And I click the "Create New Account" button
+    And I choose "Person" from the menu
+    Then I should see the person account form
+
   Scenario: Creating a person account
     Given I have opened the New Account screen
     When I create a person account with the details from "data.json"

@@ -9,6 +9,11 @@ from tests.support import column, step_text
 scenarios("todos.feature")
 
 
+@when(step_text('I type "{text:q}" into the new todo box'))
+def type_new_todo(todo_page: TodoPage, text: str) -> None:
+    todo_page.form.text.set_value(text)
+
+
 @when(step_text('I complete "{text:q}"'))
 def complete(todo_page: TodoPage, text: str) -> None:
     todo_page.toggle(text)
